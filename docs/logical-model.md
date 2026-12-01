@@ -72,6 +72,7 @@ Table app_user {
   login          varchar(50)  [not null, unique]
   password_hash  varchar(255) [not null]
   first_name     varchar(80)  [not null]
+  second_name    varchar(80)
   last_name      varchar(80)  [not null]
   contact_number varchar(20)
   address_id     integer      [not null, ref: > address.id]
