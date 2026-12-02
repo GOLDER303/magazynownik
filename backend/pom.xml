@@ -134,6 +134,11 @@
                 <groupId>org.flywaydb</groupId>
                 <artifactId>flyway-maven-plugin</artifactId>
                 <version>13.13.0</version>
+                <configuration>
+                    <url>jdbc:postgresql://localhost:5432/magazynownik</url>
+                    <user>magazynownik</user>
+                    <password>change-me</password>
+                </configuration>
                 <dependencies>
                     <dependency>
                         <groupId>org.postgresql</groupId>
