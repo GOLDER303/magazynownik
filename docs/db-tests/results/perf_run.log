@@ -1,0 +1,138 @@
+Indeksy wtorne z migracji: 14
+== N=1000 tryb=with
+    load total 0.1s
+    Q1  with         0.310 ms  Bitmap Heap Scan
+    Q2  with         0.228 ms  Index Only Scan (idx_loan_status)
+    Q3  with         0.260 ms  Bitmap Heap Scan
+    Q4  with         0.386 ms  Bitmap Heap Scan
+    Q5  with         0.564 ms  Seq Scan
+    Q6  with         1.127 ms  Index Scan (items_pkey)
+    Q7  with         0.780 ms  Bitmap Heap Scan
+    Q8  with         0.291 ms  Bitmap Heap Scan
+    Q9  with         0.482 ms  Index Scan (loan_lines_pkey)
+    Q10 with         0.388 ms  Index Scan (loans_pkey)
+    Q1  extra        0.268 ms  Bitmap Heap Scan
+    Q2  extra        0.214 ms  Index Only Scan (idx_loan_status)
+    Q3  extra        0.240 ms  Bitmap Heap Scan
+    Q4  extra        0.409 ms  Bitmap Heap Scan
+    Q5  extra        0.578 ms  Seq Scan
+    Q6  extra        1.130 ms  Index Scan (items_pkey)
+    Q7  extra        0.728 ms  Bitmap Heap Scan
+    Q8  extra        0.302 ms  Index Scan (idx_x_loan_active_due)
+    Q9  extra        0.519 ms  Index Scan (loan_lines_pkey)
+    Q10 extra        0.481 ms  Index Scan (loans_pkey)
+== N=1000 tryb=without
+    load total 0.1s
+    Q1  without      0.362 ms  Seq Scan
+    Q2  without      0.229 ms  Seq Scan
+    Q3  without      0.252 ms  Seq Scan
+    Q4  without      0.398 ms  Bitmap Heap Scan
+    Q5  without      0.561 ms  Seq Scan
+    Q6  without      1.125 ms  Index Scan (items_pkey)
+    Q7  without      0.889 ms  Seq Scan
+    Q8  without      0.344 ms  Seq Scan
+    Q9  without      0.562 ms  Index Scan (loan_lines_pkey)
+    Q10 without      0.476 ms  Index Scan (loans_pkey)
+== N=10000 tryb=with
+    load total 0.8s
+    Q1  with         0.340 ms  Bitmap Heap Scan
+    Q2  with         0.283 ms  Index Only Scan (idx_loan_status)
+    Q3  with         0.359 ms  Bitmap Heap Scan
+    Q4  with         0.516 ms  Index Scan (uq_loan_line_loan_item)
+    Q5  with         1.835 ms  Seq Scan
+    Q6  with         1.291 ms  Index Scan (items_pkey)
+    Q7  with         1.356 ms  Bitmap Heap Scan
+    Q8  with         0.831 ms  Bitmap Heap Scan
+    Q9  with         0.583 ms  Index Scan (loan_lines_pkey)
+    Q10 with         0.705 ms  Index Scan (loans_pkey)
+    Q1  extra        0.447 ms  Bitmap Heap Scan
+    Q2  extra        0.799 ms  Index Only Scan (idx_loan_status)
+    Q3  extra        0.450 ms  Bitmap Heap Scan
+    Q4  extra        1.545 ms  Index Scan (uq_loan_line_loan_item)
+    Q5  extra        5.804 ms  Seq Scan
+    Q6  extra        2.488 ms  Index Scan (items_pkey)
+    Q7  extra        2.557 ms  Bitmap Heap Scan
+    Q8  extra        0.372 ms  Index Scan (idx_x_loan_active_due)
+    Q9  extra        0.635 ms  Index Scan (loan_lines_pkey)
+    Q10 extra        0.728 ms  Index Scan (loans_pkey)
+== N=10000 tryb=without
+    load total 0.8s
+    Q1  without      0.608 ms  Seq Scan
+    Q2  without      0.719 ms  Seq Scan
+    Q3  without      1.061 ms  Seq Scan
+    Q4  without      2.732 ms  Index Scan (uq_loan_line_loan_item)
+    Q5  without      5.698 ms  Seq Scan
+    Q6  without      3.225 ms  Index Scan (items_pkey)
+    Q7  without      4.214 ms  Seq Scan
+    Q8  without      1.477 ms  Seq Scan
+    Q9  without      0.808 ms  Index Scan (loan_lines_pkey)
+    Q10 without      0.935 ms  Index Scan (loans_pkey)
+== N=100000 tryb=with
+    load total 8.6s
+    Q1  with         0.325 ms  Bitmap Heap Scan
+    Q2  with         0.429 ms  Index Only Scan (idx_loan_status)
+    Q3  with         0.899 ms  Bitmap Heap Scan
+    Q4  with         0.549 ms  Index Scan (uq_loan_line_loan_item)
+    Q5  with        13.653 ms  Seq Scan
+    Q6  with         1.658 ms  Index Scan (items_pkey)
+    Q7  with         0.829 ms  Bitmap Heap Scan
+    Q8  with         6.672 ms  Bitmap Heap Scan
+    Q9  with         0.591 ms  Index Scan (loan_lines_pkey)
+    Q10 with         0.470 ms  Index Scan (loans_pkey)
+    Q1  extra        0.336 ms  Bitmap Heap Scan
+    Q2  extra        0.975 ms  Index Only Scan (idx_loan_status)
+    Q3  extra        1.296 ms  Bitmap Heap Scan
+    Q4  extra        0.758 ms  Index Scan (uq_loan_line_loan_item)
+    Q5  extra       13.908 ms  Seq Scan
+    Q6  extra        1.999 ms  Index Scan (items_pkey)
+    Q7  extra        1.073 ms  Bitmap Heap Scan
+    Q8  extra        0.533 ms  Index Scan (idx_x_loan_active_due)
+    Q9  extra        0.592 ms  Index Scan (loan_lines_pkey)
+    Q10 extra        0.825 ms  Index Scan (loans_pkey)
+== N=100000 tryb=without
+    load total 7.8s
+    Q1  without      3.610 ms  Seq Scan
+    Q2  without      4.755 ms  Seq Scan
+    Q3  without      3.709 ms  Seq Scan
+    Q4  without      0.545 ms  Index Scan (uq_loan_line_loan_item)
+    Q5  without     12.872 ms  Seq Scan
+    Q6  without      3.490 ms  Index Scan (items_pkey)
+    Q7  without     21.879 ms  Seq Scan
+    Q8  without      8.137 ms  Seq Scan
+    Q9  without      2.453 ms  Index Scan (loan_lines_pkey)
+    Q10 without      0.515 ms  Index Scan (loans_pkey)
+== N=1000000 tryb=with
+    load total 87.5s
+    Q1  with         0.340 ms  Bitmap Heap Scan
+    Q2  with         1.853 ms  Index Only Scan (idx_loan_status)
+    Q3  with         8.819 ms  Bitmap Heap Scan
+    Q4  with         0.517 ms  Index Scan (uq_loan_line_loan_item)
+    Q5  with        48.022 ms  Seq Scan
+    Q6  with         1.180 ms  Index Scan (items_pkey)
+    Q7  with         0.875 ms  Bitmap Heap Scan
+    Q8  with        26.214 ms  Bitmap Heap Scan
+    Q9  with         0.567 ms  Index Scan (loan_lines_pkey)
+    Q10 with         0.492 ms  Index Scan (loans_pkey)
+    Q1  extra        0.246 ms  Bitmap Heap Scan
+    Q2  extra        1.783 ms  Index Only Scan (idx_loan_status)
+    Q3  extra        7.129 ms  Bitmap Heap Scan
+    Q4  extra        0.518 ms  Index Scan (uq_loan_line_loan_item)
+    Q5  extra       47.644 ms  Seq Scan
+    Q6  extra        1.269 ms  Index Scan (items_pkey)
+    Q7  extra        0.710 ms  Bitmap Heap Scan
+    Q8  extra        0.399 ms  Index Scan (idx_x_loan_active_due)
+    Q9  extra        0.489 ms  Index Scan (loan_lines_pkey)
+    Q10 extra        0.510 ms  Index Scan (loans_pkey)
+== N=1000000 tryb=without
+    load total 79.4s
+    Q1  without     17.924 ms  Seq Scan
+    Q2  without     21.759 ms  Seq Scan
+    Q3  without     23.642 ms  Seq Scan
+    Q4  without      0.424 ms  Index Scan (uq_loan_line_loan_item)
+    Q5  without     50.499 ms  Seq Scan
+    Q6  without     69.387 ms  Index Scan (items_pkey)
+    Q7  without     82.059 ms  Seq Scan
+    Q8  without     45.161 ms  Seq Scan
+    Q9  without     23.690 ms  Index Scan (loan_lines_pkey)
+    Q10 without      0.507 ms  Index Scan (loans_pkey)
+Gotowe w 198s

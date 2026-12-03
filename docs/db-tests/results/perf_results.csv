@@ -1,0 +1,197 @@
+n,mode,kind,id,name,median_ms,min_ms,max_ms,plan_key,plan
+1000,with,load,L_dictionaries,load dictionaries,22.388,,,,
+1000,with,load,L_addresses,load addresses,2.026,,,,
+1000,with,load,L_app_users,load app_users,2.156,,,,
+1000,with,load,L_items,load items,28.053,,,,
+1000,with,load,L_loans,load loans,19.159,,,,
+1000,with,load,L_loan_lines,load loan_lines,19.318,,,,
+1000,with,load,L_loan_returns,load loan_returns,13.497,,,,
+1000,with,load,L_total,load total,106.597,,,,
+1000,with,load,L_analyze,VACUUM ANALYZE,70.664,,,,
+1000,with,query,Q1,Pożyczki wg borrower_id (FK),0.310,0.272,0.338,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id)
+1000,with,query,Q2,Liczba pożyczek wg statusu (cancelled),0.228,0.224,0.244,Index Only Scan (idx_loan_status),Index Only Scan (idx_loan_status)
+1000,with,query,Q3,Przedmioty wg section_id,0.260,0.237,0.266,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_item_section_id)
+1000,with,query,Q4,JOIN loan_lines-items-item_models dla pożyczki,0.436,0.421,0.495,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey); Index Scan (item_models_pkey)
+1000,with,query,Q5,Agregacja: stan magazynowy wg modelu,0.564,0.516,0.756,Seq Scan,Seq Scan
+1000,with,query,Q6,v_available_stock dla jednego przedmiotu,1.127,1.092,1.179,Index Scan (items_pkey),Seq Scan; Index Scan (items_pkey); Index Scan (units_pkey)
+1000,with,query,Q7,v_overdue_loans dla jednego pożyczającego,0.780,0.732,0.867,Bitmap Heap Scan,Seq Scan; Index Scan (app_users_pkey); Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id); Bitmap Index Scan (uq_loan_line_loan_item); Index Scan (idx_loan_return_line_id); Index Scan (items_pkey); Index Scan (item_models_pkey)
+1000,with,query,Q8,20 najstarszych zaległych pożyczek (tabela loans),0.291,0.273,0.345,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_loan_status)
+1000,with,query,Q9,DELETE jednej pozycji pożyczki (kontrola FK do loan_returns),0.482,0.416,2.349,Index Scan (loan_lines_pkey),Index Scan (loan_lines_pkey)
+1000,with,query,Q10,UPDATE statusu jednej pożyczki (utrzymanie indeksów),0.388,0.383,0.465,Index Scan (loans_pkey),Index Scan (loans_pkey)
+1000,extra,query,Q1,Pożyczki wg borrower_id (FK),0.268,0.257,0.308,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id)
+1000,extra,query,Q2,Liczba pożyczek wg statusu (cancelled),0.214,0.194,0.230,Index Only Scan (idx_loan_status),Index Only Scan (idx_loan_status)
+1000,extra,query,Q3,Przedmioty wg section_id,0.240,0.221,0.245,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_item_section_id)
+1000,extra,query,Q4,JOIN loan_lines-items-item_models dla pożyczki,0.744,0.450,2.078,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey); Index Scan (item_models_pkey)
+1000,extra,query,Q5,Agregacja: stan magazynowy wg modelu,0.578,0.548,0.672,Seq Scan,Seq Scan
+1000,extra,query,Q6,v_available_stock dla jednego przedmiotu,1.130,1.080,1.196,Index Scan (items_pkey),Seq Scan; Index Scan (items_pkey); Index Scan (units_pkey)
+1000,extra,query,Q7,v_overdue_loans dla jednego pożyczającego,0.728,0.678,0.744,Bitmap Heap Scan,Seq Scan; Index Scan (app_users_pkey); Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id); Bitmap Index Scan (uq_loan_line_loan_item); Index Scan (idx_loan_return_line_id); Index Scan (items_pkey); Index Scan (item_models_pkey)
+1000,extra,query,Q8,20 najstarszych zaległych pożyczek (tabela loans),0.302,0.291,0.318,Index Scan (idx_x_loan_active_due),Index Scan (idx_x_loan_active_due)
+1000,extra,query,Q9,DELETE jednej pozycji pożyczki (kontrola FK do loan_returns),0.519,0.483,0.563,Index Scan (loan_lines_pkey),Index Scan (loan_lines_pkey)
+1000,extra,query,Q10,UPDATE statusu jednej pożyczki (utrzymanie indeksów),0.481,0.444,0.501,Index Scan (loans_pkey),Index Scan (loans_pkey)
+1000,without,load,L_dictionaries,load dictionaries,19.487,,,,
+1000,without,load,L_addresses,load addresses,1.663,,,,
+1000,without,load,L_app_users,load app_users,2.252,,,,
+1000,without,load,L_items,load items,25.701,,,,
+1000,without,load,L_loans,load loans,16.455,,,,
+1000,without,load,L_loan_lines,load loan_lines,17.365,,,,
+1000,without,load,L_loan_returns,load loan_returns,12.447,,,,
+1000,without,load,L_total,load total,95.370,,,,
+1000,without,load,L_analyze,VACUUM ANALYZE,50.964,,,,
+1000,without,query,Q1,Pożyczki wg borrower_id (FK),0.362,0.319,0.403,Seq Scan,Seq Scan
+1000,without,query,Q2,Liczba pożyczek wg statusu (cancelled),0.229,0.221,0.261,Seq Scan,Seq Scan
+1000,without,query,Q3,Przedmioty wg section_id,0.252,0.247,0.262,Seq Scan,Seq Scan
+1000,without,query,Q4,JOIN loan_lines-items-item_models dla pożyczki,0.458,0.397,0.749,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey); Index Scan (item_models_pkey)
+1000,without,query,Q5,Agregacja: stan magazynowy wg modelu,0.561,0.556,0.572,Seq Scan,Seq Scan
+1000,without,query,Q6,v_available_stock dla jednego przedmiotu,1.125,1.100,1.195,Index Scan (items_pkey),Seq Scan; Index Scan (items_pkey); Index Scan (units_pkey)
+1000,without,query,Q7,v_overdue_loans dla jednego pożyczającego,0.889,0.830,1.002,Seq Scan,Seq Scan; Index Scan (app_users_pkey); Bitmap Heap Scan; Bitmap Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey); Index Scan (item_models_pkey)
+1000,without,query,Q8,20 najstarszych zaległych pożyczek (tabela loans),0.344,0.337,0.366,Seq Scan,Seq Scan
+1000,without,query,Q9,DELETE jednej pozycji pożyczki (kontrola FK do loan_returns),0.562,0.480,0.612,Index Scan (loan_lines_pkey),Index Scan (loan_lines_pkey)
+1000,without,query,Q10,UPDATE statusu jednej pożyczki (utrzymanie indeksów),0.476,0.471,0.577,Index Scan (loans_pkey),Index Scan (loans_pkey)
+1000,without,load,L_build_idx,budowa indeksów po załadowaniu,10.132,,,,
+10000,with,load,L_dictionaries,load dictionaries,20.792,,,,
+10000,with,load,L_addresses,load addresses,9.880,,,,
+10000,with,load,L_app_users,load app_users,12.363,,,,
+10000,with,load,L_items,load items,261.743,,,,
+10000,with,load,L_loans,load loans,181.450,,,,
+10000,with,load,L_loan_lines,load loan_lines,183.957,,,,
+10000,with,load,L_loan_returns,load loan_returns,113.870,,,,
+10000,with,load,L_total,load total,784.054,,,,
+10000,with,load,L_analyze,VACUUM ANALYZE,99.189,,,,
+10000,with,query,Q1,Pożyczki wg borrower_id (FK),0.340,0.325,0.543,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id)
+10000,with,query,Q2,Liczba pożyczek wg statusu (cancelled),0.283,0.261,0.299,Index Only Scan (idx_loan_status),Index Only Scan (idx_loan_status)
+10000,with,query,Q3,Przedmioty wg section_id,0.359,0.342,0.368,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_item_section_id)
+10000,with,query,Q4,JOIN loan_lines-items-item_models dla pożyczki,0.611,0.549,0.674,Index Scan (uq_loan_line_loan_item),Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey); Index Scan (item_models_pkey)
+10000,with,query,Q5,Agregacja: stan magazynowy wg modelu,1.835,1.737,1.973,Seq Scan,Seq Scan
+10000,with,query,Q6,v_available_stock dla jednego przedmiotu,1.291,1.239,1.408,Index Scan (items_pkey),Seq Scan; Index Scan (items_pkey); Index Scan (units_pkey)
+10000,with,query,Q7,v_overdue_loans dla jednego pożyczającego,1.356,0.921,1.882,Bitmap Heap Scan,Index Scan (app_users_pkey); Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id); Index Scan (uq_loan_line_loan_item); Index Scan (idx_loan_return_line_id); Index Scan (items_pkey); Index Scan (item_models_pkey)
+10000,with,query,Q8,20 najstarszych zaległych pożyczek (tabela loans),0.831,0.802,0.859,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_loan_status)
+10000,with,query,Q9,DELETE jednej pozycji pożyczki (kontrola FK do loan_returns),0.583,0.557,0.762,Index Scan (loan_lines_pkey),Index Scan (loan_lines_pkey)
+10000,with,query,Q10,UPDATE statusu jednej pożyczki (utrzymanie indeksów),0.705,0.554,1.714,Index Scan (loans_pkey),Index Scan (loans_pkey)
+10000,extra,query,Q1,Pożyczki wg borrower_id (FK),0.447,0.365,0.545,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id)
+10000,extra,query,Q2,Liczba pożyczek wg statusu (cancelled),0.799,0.403,1.581,Index Only Scan (idx_loan_status),Index Only Scan (idx_loan_status)
+10000,extra,query,Q3,Przedmioty wg section_id,0.450,0.391,0.815,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_item_section_id)
+10000,extra,query,Q4,JOIN loan_lines-items-item_models dla pożyczki,0.530,0.508,0.816,Index Scan (uq_loan_line_loan_item),Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey); Index Scan (item_models_pkey)
+10000,extra,query,Q5,Agregacja: stan magazynowy wg modelu,5.804,2.630,10.546,Seq Scan,Seq Scan
+10000,extra,query,Q6,v_available_stock dla jednego przedmiotu,2.488,1.984,4.306,Index Scan (items_pkey),Seq Scan; Index Scan (items_pkey); Index Scan (units_pkey)
+10000,extra,query,Q7,v_overdue_loans dla jednego pożyczającego,2.557,1.454,3.346,Bitmap Heap Scan,Index Scan (app_users_pkey); Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id); Index Scan (uq_loan_line_loan_item); Index Scan (idx_loan_return_line_id); Index Scan (items_pkey); Index Scan (item_models_pkey)
+10000,extra,query,Q8,20 najstarszych zaległych pożyczek (tabela loans),0.372,0.326,0.422,Index Scan (idx_x_loan_active_due),Index Scan (idx_x_loan_active_due)
+10000,extra,query,Q9,DELETE jednej pozycji pożyczki (kontrola FK do loan_returns),0.635,0.494,3.827,Index Scan (loan_lines_pkey),Index Scan (loan_lines_pkey)
+10000,extra,query,Q10,UPDATE statusu jednej pożyczki (utrzymanie indeksów),0.728,0.615,0.840,Index Scan (loans_pkey),Index Scan (loans_pkey)
+10000,without,load,L_dictionaries,load dictionaries,27.920,,,,
+10000,without,load,L_addresses,load addresses,14.826,,,,
+10000,without,load,L_app_users,load app_users,14.356,,,,
+10000,without,load,L_items,load items,277.416,,,,
+10000,without,load,L_loans,load loans,171.030,,,,
+10000,without,load,L_loan_lines,load loan_lines,173.757,,,,
+10000,without,load,L_loan_returns,load loan_returns,111.915,,,,
+10000,without,load,L_total,load total,791.220,,,,
+10000,without,load,L_analyze,VACUUM ANALYZE,96.196,,,,
+10000,without,query,Q1,Pożyczki wg borrower_id (FK),0.608,0.581,0.611,Seq Scan,Seq Scan
+10000,without,query,Q2,Liczba pożyczek wg statusu (cancelled),0.719,0.685,13.595,Seq Scan,Seq Scan
+10000,without,query,Q3,Przedmioty wg section_id,1.061,0.713,5.480,Seq Scan,Seq Scan
+10000,without,query,Q4,JOIN loan_lines-items-item_models dla pożyczki,0.442,0.388,0.549,Index Scan (uq_loan_line_loan_item),Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey); Index Scan (item_models_pkey)
+10000,without,query,Q5,Agregacja: stan magazynowy wg modelu,5.698,4.212,11.158,Seq Scan,Seq Scan
+10000,without,query,Q6,v_available_stock dla jednego przedmiotu,3.225,2.528,5.654,Index Scan (items_pkey),Seq Scan; Index Scan (items_pkey); Index Scan (units_pkey)
+10000,without,query,Q7,v_overdue_loans dla jednego pożyczającego,4.214,3.818,4.937,Seq Scan,Index Scan (app_users_pkey); Seq Scan; Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey); Index Scan (item_models_pkey)
+10000,without,query,Q8,20 najstarszych zaległych pożyczek (tabela loans),1.477,1.159,2.862,Seq Scan,Seq Scan
+10000,without,query,Q9,DELETE jednej pozycji pożyczki (kontrola FK do loan_returns),0.808,0.774,1.005,Index Scan (loan_lines_pkey),Index Scan (loan_lines_pkey)
+10000,without,query,Q10,UPDATE statusu jednej pożyczki (utrzymanie indeksów),0.935,0.695,4.162,Index Scan (loans_pkey),Index Scan (loans_pkey)
+10000,without,load,L_build_idx,budowa indeksów po załadowaniu,34.981,,,,
+100000,with,load,L_dictionaries,load dictionaries,22.792,,,,
+100000,with,load,L_addresses,load addresses,93.700,,,,
+100000,with,load,L_app_users,load app_users,130.427,,,,
+100000,with,load,L_items,load items,3016.124,,,,
+100000,with,load,L_loans,load loans,2078.390,,,,
+100000,with,load,L_loan_lines,load loan_lines,1902.443,,,,
+100000,with,load,L_loan_returns,load loan_returns,1395.278,,,,
+100000,with,load,L_total,load total,8639.154,,,,
+100000,with,load,L_analyze,VACUUM ANALYZE,255.623,,,,
+100000,with,query,Q1,Pożyczki wg borrower_id (FK),0.325,0.315,0.352,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id)
+100000,with,query,Q2,Liczba pożyczek wg statusu (cancelled),0.429,0.372,0.457,Index Only Scan (idx_loan_status),Index Only Scan (idx_loan_status)
+100000,with,query,Q3,Przedmioty wg section_id,0.899,0.850,1.049,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_item_section_id)
+100000,with,query,Q4,JOIN loan_lines-items-item_models dla pożyczki,0.469,0.436,0.509,Index Scan (uq_loan_line_loan_item),Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey); Index Scan (item_models_pkey)
+100000,with,query,Q5,Agregacja: stan magazynowy wg modelu,13.653,13.110,14.970,Seq Scan,Seq Scan
+100000,with,query,Q6,v_available_stock dla jednego przedmiotu,1.658,1.360,1.907,Index Scan (items_pkey),Seq Scan; Index Scan (items_pkey); Index Scan (units_pkey)
+100000,with,query,Q7,v_overdue_loans dla jednego pożyczającego,0.829,0.724,1.676,Bitmap Heap Scan,Index Scan (app_users_pkey); Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id); Index Scan (uq_loan_line_loan_item); Index Scan (idx_loan_return_line_id); Index Scan (items_pkey); Index Scan (item_models_pkey)
+100000,with,query,Q8,20 najstarszych zaległych pożyczek (tabela loans),6.672,6.431,8.108,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_loan_status)
+100000,with,query,Q9,DELETE jednej pozycji pożyczki (kontrola FK do loan_returns),0.591,0.398,1.680,Index Scan (loan_lines_pkey),Index Scan (loan_lines_pkey)
+100000,with,query,Q10,UPDATE statusu jednej pożyczki (utrzymanie indeksów),0.470,0.443,0.942,Index Scan (loans_pkey),Index Scan (loans_pkey)
+100000,extra,query,Q1,Pożyczki wg borrower_id (FK),0.336,0.283,0.803,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id)
+100000,extra,query,Q2,Liczba pożyczek wg statusu (cancelled),0.975,0.431,2.821,Index Only Scan (idx_loan_status),Index Only Scan (idx_loan_status)
+100000,extra,query,Q3,Przedmioty wg section_id,1.296,1.130,1.936,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_item_section_id)
+100000,extra,query,Q4,JOIN loan_lines-items-item_models dla pożyczki,0.598,0.547,0.710,Index Scan (uq_loan_line_loan_item),Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey); Index Scan (item_models_pkey)
+100000,extra,query,Q5,Agregacja: stan magazynowy wg modelu,13.908,13.555,14.682,Seq Scan,Seq Scan
+100000,extra,query,Q6,v_available_stock dla jednego przedmiotu,1.999,1.800,3.297,Index Scan (items_pkey),Seq Scan; Index Scan (items_pkey); Index Scan (units_pkey)
+100000,extra,query,Q7,v_overdue_loans dla jednego pożyczającego,1.073,0.903,1.309,Bitmap Heap Scan,Index Scan (app_users_pkey); Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id); Index Scan (uq_loan_line_loan_item); Index Scan (idx_loan_return_line_id); Index Scan (items_pkey); Index Scan (item_models_pkey)
+100000,extra,query,Q8,20 najstarszych zaległych pożyczek (tabela loans),0.533,0.448,0.598,Index Scan (idx_x_loan_active_due),Index Scan (idx_x_loan_active_due)
+100000,extra,query,Q9,DELETE jednej pozycji pożyczki (kontrola FK do loan_returns),0.592,0.562,0.688,Index Scan (loan_lines_pkey),Index Scan (loan_lines_pkey)
+100000,extra,query,Q10,UPDATE statusu jednej pożyczki (utrzymanie indeksów),0.825,0.682,1.100,Index Scan (loans_pkey),Index Scan (loans_pkey)
+100000,without,load,L_dictionaries,load dictionaries,29.119,,,,
+100000,without,load,L_addresses,load addresses,103.730,,,,
+100000,without,load,L_app_users,load app_users,122.813,,,,
+100000,without,load,L_items,load items,2725.446,,,,
+100000,without,load,L_loans,load loans,1806.747,,,,
+100000,without,load,L_loan_lines,load loan_lines,1838.639,,,,
+100000,without,load,L_loan_returns,load loan_returns,1195.117,,,,
+100000,without,load,L_total,load total,7821.611,,,,
+100000,without,load,L_analyze,VACUUM ANALYZE,297.689,,,,
+100000,without,query,Q1,Pożyczki wg borrower_id (FK),3.610,3.195,4.069,Seq Scan,Seq Scan
+100000,without,query,Q2,Liczba pożyczek wg statusu (cancelled),4.755,4.583,4.930,Seq Scan,Seq Scan
+100000,without,query,Q3,Przedmioty wg section_id,3.709,3.324,3.775,Seq Scan,Seq Scan
+100000,without,query,Q4,JOIN loan_lines-items-item_models dla pożyczki,0.438,0.371,0.721,Index Scan (uq_loan_line_loan_item),Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey); Index Scan (item_models_pkey)
+100000,without,query,Q5,Agregacja: stan magazynowy wg modelu,12.872,12.707,16.791,Seq Scan,Seq Scan
+100000,without,query,Q6,v_available_stock dla jednego przedmiotu,3.490,3.082,4.998,Index Scan (items_pkey),Seq Scan; Index Scan (items_pkey); Index Scan (units_pkey)
+100000,without,query,Q7,v_overdue_loans dla jednego pożyczającego,21.879,20.878,23.006,Seq Scan,Index Scan (app_users_pkey); Seq Scan; Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey)
+100000,without,query,Q8,20 najstarszych zaległych pożyczek (tabela loans),8.137,7.958,8.243,Seq Scan,Seq Scan
+100000,without,query,Q9,DELETE jednej pozycji pożyczki (kontrola FK do loan_returns),2.453,2.350,3.329,Index Scan (loan_lines_pkey),Index Scan (loan_lines_pkey)
+100000,without,query,Q10,UPDATE statusu jednej pożyczki (utrzymanie indeksów),0.515,0.479,0.553,Index Scan (loans_pkey),Index Scan (loans_pkey)
+100000,without,load,L_build_idx,budowa indeksów po załadowaniu,175.069,,,,
+1000000,with,load,L_dictionaries,load dictionaries,21.747,,,,
+1000000,with,load,L_addresses,load addresses,912.175,,,,
+1000000,with,load,L_app_users,load app_users,1270.088,,,,
+1000000,with,load,L_items,load items,28598.381,,,,
+1000000,with,load,L_loans,load loans,22709.090,,,,
+1000000,with,load,L_loan_lines,load loan_lines,21533.608,,,,
+1000000,with,load,L_loan_returns,load loan_returns,12448.472,,,,
+1000000,with,load,L_total,load total,87493.563,,,,
+1000000,with,load,L_analyze,VACUUM ANALYZE,615.114,,,,
+1000000,with,query,Q1,Pożyczki wg borrower_id (FK),0.340,0.254,0.372,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id)
+1000000,with,query,Q2,Liczba pożyczek wg statusu (cancelled),1.853,1.796,1.953,Index Only Scan (idx_loan_status),Index Only Scan (idx_loan_status)
+1000000,with,query,Q3,Przedmioty wg section_id,8.819,7.294,18.310,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_item_section_id)
+1000000,with,query,Q4,JOIN loan_lines-items-item_models dla pożyczki,0.572,0.526,0.709,Index Scan (uq_loan_line_loan_item),Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey); Index Scan (item_models_pkey)
+1000000,with,query,Q5,Agregacja: stan magazynowy wg modelu,48.022,47.927,48.183,Seq Scan,Seq Scan
+1000000,with,query,Q6,v_available_stock dla jednego przedmiotu,1.180,1.169,1.333,Index Scan (items_pkey),Seq Scan; Index Scan (items_pkey); Index Scan (units_pkey)
+1000000,with,query,Q7,v_overdue_loans dla jednego pożyczającego,0.875,0.803,0.905,Bitmap Heap Scan,Index Scan (app_users_pkey); Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id); Index Scan (uq_loan_line_loan_item); Index Scan (idx_loan_return_line_id); Index Scan (items_pkey); Index Scan (item_models_pkey)
+1000000,with,query,Q8,20 najstarszych zaległych pożyczek (tabela loans),26.214,25.977,26.606,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_loan_status)
+1000000,with,query,Q9,DELETE jednej pozycji pożyczki (kontrola FK do loan_returns),0.567,0.527,0.756,Index Scan (loan_lines_pkey),Index Scan (loan_lines_pkey)
+1000000,with,query,Q10,UPDATE statusu jednej pożyczki (utrzymanie indeksów),0.492,0.483,0.584,Index Scan (loans_pkey),Index Scan (loans_pkey)
+1000000,extra,query,Q1,Pożyczki wg borrower_id (FK),0.246,0.236,0.356,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id)
+1000000,extra,query,Q2,Liczba pożyczek wg statusu (cancelled),1.783,1.781,1.841,Index Only Scan (idx_loan_status),Index Only Scan (idx_loan_status)
+1000000,extra,query,Q3,Przedmioty wg section_id,7.129,6.983,9.301,Bitmap Heap Scan,Bitmap Heap Scan; Bitmap Index Scan (idx_item_section_id)
+1000000,extra,query,Q4,JOIN loan_lines-items-item_models dla pożyczki,0.483,0.442,0.508,Index Scan (uq_loan_line_loan_item),Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey); Index Scan (item_models_pkey)
+1000000,extra,query,Q5,Agregacja: stan magazynowy wg modelu,47.644,47.499,47.848,Seq Scan,Seq Scan
+1000000,extra,query,Q6,v_available_stock dla jednego przedmiotu,1.269,1.188,1.295,Index Scan (items_pkey),Seq Scan; Index Scan (items_pkey); Index Scan (units_pkey)
+1000000,extra,query,Q7,v_overdue_loans dla jednego pożyczającego,0.710,0.695,0.870,Bitmap Heap Scan,Index Scan (app_users_pkey); Bitmap Heap Scan; Bitmap Index Scan (idx_loan_borrower_id); Index Scan (uq_loan_line_loan_item); Index Scan (idx_loan_return_line_id); Index Scan (items_pkey); Index Scan (item_models_pkey)
+1000000,extra,query,Q8,20 najstarszych zaległych pożyczek (tabela loans),0.399,0.386,0.425,Index Scan (idx_x_loan_active_due),Index Scan (idx_x_loan_active_due)
+1000000,extra,query,Q9,DELETE jednej pozycji pożyczki (kontrola FK do loan_returns),0.489,0.457,0.554,Index Scan (loan_lines_pkey),Index Scan (loan_lines_pkey)
+1000000,extra,query,Q10,UPDATE statusu jednej pożyczki (utrzymanie indeksów),0.510,0.472,0.669,Index Scan (loans_pkey),Index Scan (loans_pkey)
+1000000,without,load,L_dictionaries,load dictionaries,20.789,,,,
+1000000,without,load,L_addresses,load addresses,796.861,,,,
+1000000,without,load,L_app_users,load app_users,1139.157,,,,
+1000000,without,load,L_items,load items,26362.498,,,,
+1000000,without,load,L_loans,load loans,17166.919,,,,
+1000000,without,load,L_loan_lines,load loan_lines,22141.605,,,,
+1000000,without,load,L_loan_returns,load loan_returns,11746.410,,,,
+1000000,without,load,L_total,load total,79374.239,,,,
+1000000,without,load,L_analyze,VACUUM ANALYZE,763.790,,,,
+1000000,without,query,Q1,Pożyczki wg borrower_id (FK),17.924,17.338,19.178,Seq Scan,Seq Scan
+1000000,without,query,Q2,Liczba pożyczek wg statusu (cancelled),21.759,21.507,23.617,Seq Scan,Seq Scan
+1000000,without,query,Q3,Przedmioty wg section_id,23.642,22.384,24.172,Seq Scan,Seq Scan
+1000000,without,query,Q4,JOIN loan_lines-items-item_models dla pożyczki,0.486,0.460,0.529,Index Scan (uq_loan_line_loan_item),Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey); Index Scan (item_models_pkey)
+1000000,without,query,Q5,Agregacja: stan magazynowy wg modelu,50.499,49.872,51.113,Seq Scan,Seq Scan
+1000000,without,query,Q6,v_available_stock dla jednego przedmiotu,69.387,67.879,72.321,Index Scan (items_pkey),Seq Scan; Index Scan (items_pkey); Index Scan (units_pkey)
+1000000,without,query,Q7,v_overdue_loans dla jednego pożyczającego,82.059,78.800,86.219,Seq Scan,Index Scan (app_users_pkey); Seq Scan; Index Scan (uq_loan_line_loan_item); Index Scan (items_pkey)
+1000000,without,query,Q8,20 najstarszych zaległych pożyczek (tabela loans),45.161,43.958,49.375,Seq Scan,Seq Scan
+1000000,without,query,Q9,DELETE jednej pozycji pożyczki (kontrola FK do loan_returns),23.690,23.550,24.815,Index Scan (loan_lines_pkey),Index Scan (loan_lines_pkey)
+1000000,without,query,Q10,UPDATE statusu jednej pożyczki (utrzymanie indeksów),0.507,0.455,0.714,Index Scan (loans_pkey),Index Scan (loans_pkey)
+1000000,without,load,L_build_idx,budowa indeksów po załadowaniu,1508.709,,,,
