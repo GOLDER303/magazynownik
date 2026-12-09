@@ -1,0 +1,77 @@
+id,category,description_pl,expected,actual,status
+C01,Ograniczenia,CHECK: items.quantity < 0 -> błąd,CheckViolation ck_item_quantity,zgodnie z oczekiwaniem,PASS
+C02,Ograniczenia,CHECK: loan_lines.qty_issued <= 0 -> błąd,CheckViolation ck_loan_line_qty x2,zgodnie z oczekiwaniem,PASS
+C03,Ograniczenia,CHECK: loan_returns.qty <= 0 -> błąd,CheckViolation ck_loan_return_qty,zgodnie z oczekiwaniem,PASS
+C04,Ograniczenia,CHECK: item_models.min_quantity < 0 -> błąd,CheckViolation ck_item_model_min_qty,zgodnie z oczekiwaniem,PASS
+C05,Ograniczenia,CHECK: categories - kategoria nie może być własnym rodzicem,CheckViolation ck_category_not_own_parent,zgodnie z oczekiwaniem,PASS
+C06,Ograniczenia,"CHECK: sections - sekcja nie może być własnym rodzicem (przy wyłączonym wyzwalaczu, bo wyzwalacz BEFORE przechwytuje ten przypadek wcześniej)",CheckViolation ck_section_not_own_parent,zgodnie z oczekiwaniem,PASS
+C07,Ograniczenia,UNIQUE: duplikat app_users.login -> błąd,UniqueViolation uq_app_user_login,zgodnie z oczekiwaniem,PASS
+C08,Ograniczenia,UNIQUE: ten sam numer seryjny dla tego samego modelu -> błąd,UniqueViolation uq_item_model_serial,zgodnie z oczekiwaniem,PASS
+C09,Ograniczenia,UNIQUE: ten sam numer seryjny dla RÓŻNYCH modeli jest dozwolony,INSERT OK,zgodnie z oczekiwaniem,PASS
+C10,Ograniczenia,częściowy UNIQUE uq_item_stock_per_section: drugi stan (bez serii) tego samego modelu w tej samej sekcji -> błąd,UniqueViolation uq_item_stock_per_section,zgodnie z oczekiwaniem,PASS
+C11,Ograniczenia,częściowy UNIQUE nie blokuje stanu bez serii w INNEJ sekcji ani wielu pozycji z serią,INSERT OK,zgodnie z oczekiwaniem,PASS
+C12,Ograniczenia,"UNIQUE: duplikat countries.code, units.symbol, item_models.name -> błąd",UniqueViolation x3,zgodnie z oczekiwaniem,PASS
+C13,Ograniczenia,"UNIQUE: ta sama para (loan_id, item_id) w loan_lines -> błąd",UniqueViolation uq_loan_line_loan_item,zgodnie z oczekiwaniem,PASS
+C14,Ograniczenia,UNIQUE NULLS NOT DISTINCT: dwie kategorie główne o tej samej nazwie -> błąd,UniqueViolation uq_category_parent_name,zgodnie z oczekiwaniem,PASS
+C15,Ograniczenia,FK: pożyczka z nieistniejącym borrower_id / issued_by_id -> błąd,ForeignKeyViolation x2,zgodnie z oczekiwaniem,PASS
+C16,Ograniczenia,FK: item w nieistniejącej sekcji / nieistniejącego modelu -> błąd,ForeignKeyViolation x2,zgodnie z oczekiwaniem,PASS
+C17,Ograniczenia,"FK: usunięcie rekordu referencjonowanego (kraj z miastem, item z pozycją pożyczki) -> błąd",ForeignKeyViolation x2,zgodnie z oczekiwaniem,PASS
+C18,Ograniczenia,FK: użytkownik z nieistniejącym adresem / zwrot z nieistniejącą pozycją -> błąd,ForeignKeyViolation x2,zgodnie z oczekiwaniem,PASS
+C19,Ograniczenia,"NOT NULL: app_users.login, items.item_model_id, loans.borrower_id, sections.section_name",NotNullViolation x4,zgodnie z oczekiwaniem,PASS
+C20,Ograniczenia,typ ENUM: niedozwolona wartość user_type / loan_status / item_kind -> błąd,InvalidTextRepresentation x3,zgodnie z oczekiwaniem,PASS
+C21,Ograniczenia,"wartości domyślne: items.quantity=0, is_active=true, version=0; loans.status='open'",wartości domyślne ustawione,zgodnie z oczekiwaniem,PASS
+C22,Ograniczenia,identity GENERATED ALWAYS: ręczne podanie id -> błąd,GeneratedAlways,zgodnie z oczekiwaniem,PASS
+R01,Role i uprawnienia,admin może wstawić użytkownika do app_users,INSERT zakończony sukcesem,zgodnie z oczekiwaniem,PASS
+R02,Role i uprawnienia,admin może zmodyfikować (UPDATE) użytkownika w app_users,UPDATE 1 wiersza,zgodnie z oczekiwaniem,PASS
+R03,Role i uprawnienia,"admin może modyfikować słowniki adresowe (cities, countries, addresses)",INSERT/UPDATE bez błędu,zgodnie z oczekiwaniem,PASS
+R04,Role i uprawnienia,admin NIE może wstawiać do items,InsufficientPrivilege,zgodnie z oczekiwaniem,PASS
+R05,Role i uprawnienia,"admin NIE może modyfikować ani czytać items (UPDATE, SELECT)",InsufficientPrivilege x2,zgodnie z oczekiwaniem,PASS
+R06,Role i uprawnienia,warehouseman może czytać (SELECT) app_users,SELECT zwraca wiersze,zgodnie z oczekiwaniem,PASS
+R07,Role i uprawnienia,warehouseman NIE może wstawiać do app_users,InsufficientPrivilege,zgodnie z oczekiwaniem,PASS
+R08,Role i uprawnienia,warehouseman NIE może zmodyfikować ani usunąć app_users,InsufficientPrivilege x2,zgodnie z oczekiwaniem,PASS
+R09,Role i uprawnienia,warehouseman może wstawić item (INSERT) i go zmodyfikować (UPDATE),"INSERT 1, UPDATE 1",zgodnie z oczekiwaniem,PASS
+R10,Role i uprawnienia,warehouseman może wstawić pożyczkę i pozycję oraz zmienić status pożyczki,INSERT loans/loan_lines/loan_returns oraz UPDATE loans bez błędu,zgodnie z oczekiwaniem,PASS
+R11,Role i uprawnienia,"warehouseman może zarządzać katalogiem i lokalizacjami (categories, units, sections...)",INSERT bez błędu,zgodnie z oczekiwaniem,PASS
+R12,Role i uprawnienia,warehouseman może czytać wszystkie 4 widoki (v_*),SELECT z widoków bez błędu,zgodnie z oczekiwaniem,PASS
+R13,Role i uprawnienia,warehouseman NIE może czytać addresses/cities/countries,InsufficientPrivilege,zgodnie z oczekiwaniem,PASS
+R14,Role i uprawnienia,user może czytać items,SELECT zwraca wiersze,zgodnie z oczekiwaniem,PASS
+R15,Role i uprawnienia,user NIE może wykonać INSERT/UPDATE/DELETE na items,InsufficientPrivilege x3,zgodnie z oczekiwaniem,PASS
+R16,Role i uprawnienia,user NIE może czytać addresses (dane osobowe),InsufficientPrivilege,zgodnie z oczekiwaniem,PASS
+R17,Role i uprawnienia,"user może czytać loans, loan_lines, categories, units, item_models, app_users",SELECT bez błędu,zgodnie z oczekiwaniem,PASS
+R18,Role i uprawnienia,user NIE może pisać do loans ani czytać loan_returns/sections/widoków (zgodnie z V10),InsufficientPrivilege,zgodnie z oczekiwaniem,PASS
+R19,Role i uprawnienia,admin NIE może czytać loans ani sections (brak uprawnień),InsufficientPrivilege,zgodnie z oczekiwaniem,PASS
+R20,Role i uprawnienia,"role admin/warehouseman/user to LOGIN, bez SUPERUSER/CREATEDB/CREATEROLE","rolcanlogin=t, pozostałe f",zgodnie z oczekiwaniem,PASS
+R21,Role i uprawnienia,logowanie z błędnym hasłem jest odrzucane,OperationalError,zgodnie z oczekiwaniem,PASS
+S01,Wyzwalacz: zagnieżdżanie sekcji,typ bez can_be_root jako sekcja główna -> błąd,CheckViolation,zgodnie z oczekiwaniem,PASS
+S02,Wyzwalacz: zagnieżdżanie sekcji,niedozwolone zagnieżdżenie typów (BOX bezpośrednio w WH) -> błąd,CheckViolation,zgodnie z oczekiwaniem,PASS
+S03,Wyzwalacz: zagnieżdżanie sekcji,poprawne drzewo: WH > SHELF > BOX oraz drugi korzeń WH,INSERT OK,zgodnie z oczekiwaniem,PASS
+S04,Wyzwalacz: zagnieżdżanie sekcji,UPDATE: przeniesienie sekcji pod potomka (cykl) -> błąd,CheckViolation (cykl),zgodnie z oczekiwaniem,PASS
+S05,Wyzwalacz: zagnieżdżanie sekcji,UPDATE: sekcja jako własny rodzic (cykl długości 1) -> błąd,CheckViolation,zgodnie z oczekiwaniem,PASS
+S06,Wyzwalacz: zagnieżdżanie sekcji,UPDATE: poprawne przeniesienie sekcji w obrębie dozwolonych typów,UPDATE 1,zgodnie z oczekiwaniem,PASS
+S07,Wyzwalacz: zagnieżdżanie sekcji,UPDATE: zmiana typu korzenia na typ bez can_be_root -> błąd,CheckViolation,zgodnie z oczekiwaniem,PASS
+S08,Wyzwalacz: zagnieżdżanie sekcji,UPDATE: zmiana typu dziecka na niedozwolony dla rodzica -> błąd,CheckViolation,zgodnie z oczekiwaniem,PASS
+T01,Wyzwalacz: numer seryjny,model serializable bez numeru seryjnego -> błąd,CheckViolation,zgodnie z oczekiwaniem,PASS
+T02,Wyzwalacz: numer seryjny,model serializable z pustym/białym numerem seryjnym -> błąd,CheckViolation x2,zgodnie z oczekiwaniem,PASS
+T03,Wyzwalacz: numer seryjny,model consumable z numerem seryjnym -> błąd,CheckViolation,zgodnie z oczekiwaniem,PASS
+T04,Wyzwalacz: numer seryjny,"poprawne wstawienia: serializable z serią, consumable bez serii, returnable z serią i bez",4 x INSERT OK,zgodnie z oczekiwaniem,PASS
+T05,Wyzwalacz: numer seryjny,UPDATE serial_number na NULL dla modelu serializable -> błąd,CheckViolation,zgodnie z oczekiwaniem,PASS
+T06,Wyzwalacz: numer seryjny,UPDATE item_model_id na model serializable bez serii -> błąd,CheckViolation,zgodnie z oczekiwaniem,PASS
+T07,Wyzwalacz: numer seryjny,UPDATE serial_number na consumable -> błąd,CheckViolation,zgodnie z oczekiwaniem,PASS
+V01,Funkcje i widoki,fn_get_item_available_qty bez pożyczek = quantity,10,zgodnie z oczekiwaniem,PASS
+V02,Funkcje i widoki,fn_get_item_available_qty po pożyczeniu 4 z 10 -> 6,6,zgodnie z oczekiwaniem,PASS
+V03,Funkcje i widoki,fn_get_item_available_qty po pożyczeniu 4 i zwrocie częściowym 1 -> 7,7,zgodnie z oczekiwaniem,PASS
+V04,Funkcje i widoki,fn_get_item_available_qty po pełnym zwrocie wraca do 10,10,zgodnie z oczekiwaniem,PASS
+V05,Funkcje i widoki,fn_get_item_available_qty ignoruje pożyczki settled i cancelled,10,zgodnie z oczekiwaniem,PASS
+V06,Funkcje i widoki,fn_get_item_available_qty: materiał consumable nie jest pomniejszany przez pożyczki,50,zgodnie z oczekiwaniem,PASS
+V07,Funkcje i widoki,fn_get_item_available_qty dla nieistniejącego id -> NULL,NULL,zgodnie z oczekiwaniem,PASS
+V08,Funkcje i widoki,fn_get_section_path(C) = 'A > B > C',A > B > C,zgodnie z oczekiwaniem,PASS
+V09,Funkcje i widoki,"fn_get_section_path: korzeń = 'A', własny separator, nieistniejąca sekcja -> NULL","'A', 'A / B', NULL",zgodnie z oczekiwaniem,PASS
+V10,Funkcje i widoki,v_overdue_loans pokazuje przeterminowaną otwartą pożyczkę z days_overdue i open_lines,"wiersz: days_overdue=5, open_lines=1",zgodnie z oczekiwaniem,PASS
+V11,Funkcje i widoki,"v_overdue_loans pomija: termin dzisiaj, brak terminu, pożyczki settled/cancelled",0 wierszy,zgodnie z oczekiwaniem,PASS
+V12,Funkcje i widoki,"v_overdue_loans: open_lines maleje po zwrocie (częściowy: 1, pełny: 0)",1 potem 0,zgodnie z oczekiwaniem,PASS
+V13,Funkcje i widoki,"v_low_stock_alerts pokazuje model poniżej minimum (Śruby: 50 < 100, brakuje 50)","qty_available=50, qty_missing=50",zgodnie z oczekiwaniem,PASS
+V14,Funkcje i widoki,v_low_stock_alerts: model bez żadnych sztuk (min 3) widoczny z qty 0; model powyżej minimum (Kask 10 >= 5) nieobecny,Brak towaru: 0/3; Kask nieobecny,zgodnie z oczekiwaniem,PASS
+V15,Funkcje i widoki,"v_low_stock_alerts reaguje na pożyczki: po pożyczeniu 8 z 10 kasków (min 5) alert, brakuje 3","qty_available=2, qty_missing=3",zgodnie z oczekiwaniem,PASS
+V16,Funkcje i widoki,v_low_stock_alerts pomija nieaktywne modele,0 wierszy,zgodnie z oczekiwaniem,PASS
+V17,Funkcje i widoki,"v_section_tree: głębokość i ścieżka (A=0, B=1, C=2; ścieżka 'A > B > C')","depth 0/1/2, path 'A > B > C'",zgodnie z oczekiwaniem,PASS
+V18,Funkcje i widoki,"v_available_stock: qty_total/qty_on_loan/qty_available po pożyczce (10 / 4 / 6), nieaktywny item pominięty","10, 4, 6; nieaktywny nieobecny",zgodnie z oczekiwaniem,PASS

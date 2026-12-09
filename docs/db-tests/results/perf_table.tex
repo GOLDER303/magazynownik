@@ -1,0 +1,49 @@
+% Wymaga pakietow: booktabs, longtable
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.6cm} r r r r >{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{1.9cm}@{}}
+\toprule
+Zapytanie & $N$ & z ind. [ms] & bez ind. [ms] & przysp. & plan (z) & plan (bez) \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+Q1: Pożyczki wg borrower\_id (FK) & 1\,000 & 0.310 & 0.362 & 1.2$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q1: Pożyczki wg borrower\_id (FK) & 10\,000 & 0.340 & 0.608 & 1.8$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q1: Pożyczki wg borrower\_id (FK) & 100\,000 & 0.325 & 3.610 & 11.1$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q1: Pożyczki wg borrower\_id (FK) & 1\,000\,000 & 0.340 & 17.924 & 52.7$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q2: Liczba pożyczek wg statusu (cancelled) & 1\,000 & 0.228 & 0.229 & 1.0$\times$ & Index Only Scan & Seq Scan \\
+Q2: Liczba pożyczek wg statusu (cancelled) & 10\,000 & 0.283 & 0.719 & 2.5$\times$ & Index Only Scan & Seq Scan \\
+Q2: Liczba pożyczek wg statusu (cancelled) & 100\,000 & 0.429 & 4.755 & 11.1$\times$ & Index Only Scan & Seq Scan \\
+Q2: Liczba pożyczek wg statusu (cancelled) & 1\,000\,000 & 1.853 & 21.759 & 11.7$\times$ & Index Only Scan & Seq Scan \\
+Q3: Przedmioty wg section\_id & 1\,000 & 0.260 & 0.252 & 1.0$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q3: Przedmioty wg section\_id & 10\,000 & 0.359 & 1.061 & 3.0$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q3: Przedmioty wg section\_id & 100\,000 & 0.899 & 3.709 & 4.1$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q3: Przedmioty wg section\_id & 1\,000\,000 & 8.819 & 23.642 & 2.7$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q4: JOIN loan\_lines-items-item\_models dla pożyczki & 1\,000 & 0.436 & 0.458 & 1.1$\times$ & Bitmap Heap Scan & Bitmap Heap Scan \\
+Q4: JOIN loan\_lines-items-item\_models dla pożyczki & 10\,000 & 0.611 & 0.442 & 0.7$\times$ & Index Scan & Index Scan \\
+Q4: JOIN loan\_lines-items-item\_models dla pożyczki & 100\,000 & 0.469 & 0.438 & 0.9$\times$ & Index Scan & Index Scan \\
+Q4: JOIN loan\_lines-items-item\_models dla pożyczki & 1\,000\,000 & 0.572 & 0.486 & 0.8$\times$ & Index Scan & Index Scan \\
+Q5: Agregacja: stan magazynowy wg modelu & 1\,000 & 0.564 & 0.561 & 1.0$\times$ & Seq Scan & Seq Scan \\
+Q5: Agregacja: stan magazynowy wg modelu & 10\,000 & 1.835 & 5.698 & 3.1$\times$ & Seq Scan & Seq Scan \\
+Q5: Agregacja: stan magazynowy wg modelu & 100\,000 & 13.653 & 12.872 & 0.9$\times$ & Seq Scan & Seq Scan \\
+Q5: Agregacja: stan magazynowy wg modelu & 1\,000\,000 & 48.022 & 50.499 & 1.1$\times$ & Seq Scan & Seq Scan \\
+Q6: v\_available\_stock dla jednego przedmiotu & 1\,000 & 1.127 & 1.125 & 1.0$\times$ & Index Scan & Index Scan \\
+Q6: v\_available\_stock dla jednego przedmiotu & 10\,000 & 1.291 & 3.225 & 2.5$\times$ & Index Scan & Index Scan \\
+Q6: v\_available\_stock dla jednego przedmiotu & 100\,000 & 1.658 & 3.490 & 2.1$\times$ & Index Scan & Index Scan \\
+Q6: v\_available\_stock dla jednego przedmiotu & 1\,000\,000 & 1.180 & 69.387 & 58.8$\times$ & Index Scan & Index Scan \\
+Q7: v\_overdue\_loans dla jednego pożyczającego & 1\,000 & 0.780 & 0.889 & 1.1$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q7: v\_overdue\_loans dla jednego pożyczającego & 10\,000 & 1.356 & 4.214 & 3.1$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q7: v\_overdue\_loans dla jednego pożyczającego & 100\,000 & 0.829 & 21.879 & 26.4$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q7: v\_overdue\_loans dla jednego pożyczającego & 1\,000\,000 & 0.875 & 82.059 & 93.8$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q8: 20 najstarszych zaległych pożyczek (tabela loans) & 1\,000 & 0.291 & 0.344 & 1.2$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q8: 20 najstarszych zaległych pożyczek (tabela loans) & 10\,000 & 0.831 & 1.477 & 1.8$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q8: 20 najstarszych zaległych pożyczek (tabela loans) & 100\,000 & 6.672 & 8.137 & 1.2$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q8: 20 najstarszych zaległych pożyczek (tabela loans) & 1\,000\,000 & 26.214 & 45.161 & 1.7$\times$ & Bitmap Heap Scan & Seq Scan \\
+Q9: DELETE jednej pozycji pożyczki (kontrola FK do loan\_returns) & 1\,000 & 0.482 & 0.562 & 1.2$\times$ & Index Scan & Index Scan \\
+Q9: DELETE jednej pozycji pożyczki (kontrola FK do loan\_returns) & 10\,000 & 0.583 & 0.808 & 1.4$\times$ & Index Scan & Index Scan \\
+Q9: DELETE jednej pozycji pożyczki (kontrola FK do loan\_returns) & 100\,000 & 0.591 & 2.453 & 4.2$\times$ & Index Scan & Index Scan \\
+Q9: DELETE jednej pozycji pożyczki (kontrola FK do loan\_returns) & 1\,000\,000 & 0.567 & 23.690 & 41.8$\times$ & Index Scan & Index Scan \\
+Q10: UPDATE statusu jednej pożyczki (utrzymanie indeksów) & 1\,000 & 0.388 & 0.476 & 1.2$\times$ & Index Scan & Index Scan \\
+Q10: UPDATE statusu jednej pożyczki (utrzymanie indeksów) & 10\,000 & 0.705 & 0.935 & 1.3$\times$ & Index Scan & Index Scan \\
+Q10: UPDATE statusu jednej pożyczki (utrzymanie indeksów) & 100\,000 & 0.470 & 0.515 & 1.1$\times$ & Index Scan & Index Scan \\
+Q10: UPDATE statusu jednej pożyczki (utrzymanie indeksów) & 1\,000\,000 & 0.492 & 0.507 & 1.0$\times$ & Index Scan & Index Scan \\
+\end{longtable}
