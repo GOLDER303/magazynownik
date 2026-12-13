@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
+import pl.edu.pwr.magazynownik_api.cities.City;
 import pl.edu.pwr.magazynownik_api.users.AppUser;
 
 import java.util.LinkedHashSet;
