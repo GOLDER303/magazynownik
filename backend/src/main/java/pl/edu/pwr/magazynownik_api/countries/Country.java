@@ -1,4 +1,4 @@
-package pl.edu.pwr.magazynownik_api.addresses;
+package pl.edu.pwr.magazynownik_api.countries;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import pl.edu.pwr.magazynownik_api.cities.City;
 
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -14,7 +15,7 @@ import java.util.Set;
 @Getter
 @Setter
 @Entity
-@Table(name = "countries")
+@Table(name = "countries", uniqueConstraints = @UniqueConstraint(name = "uq_country_code", columnNames = "code"))
 public class Country {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
