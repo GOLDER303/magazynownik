@@ -38,11 +38,7 @@ public class UnitService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Unit symbol already exists");
         }
 
-        Unit unit = new Unit();
-        unit.setSymbol(request.symbol());
-        unit.setName(request.name());
-        unit.setAllowsFraction(request.allowsFraction() != null && request.allowsFraction());
-        unit.setIsActive(request.isActive() == null || request.isActive());
+        Unit unit = new Unit(request.symbol(), request.name(), request.allowsFraction(), request.isActive());
 
         return toUnitResponseDTO(unitRepository.saveAndFlush(unit));
     }

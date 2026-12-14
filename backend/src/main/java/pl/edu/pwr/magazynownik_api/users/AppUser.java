@@ -5,10 +5,9 @@ import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -24,9 +23,7 @@ import java.util.List;
 import java.util.Locale;
 
 @Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "app_users")
 public class AppUser implements UserDetails {
@@ -81,6 +78,20 @@ public class AppUser implements UserDetails {
     @ColumnDefault("now()")
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
+
+    public AppUser(String login, String passwordHash, String firstName, String secondName, String lastName,
+                   String contactNumber, Address address, UserType userType, Boolean isActive, Instant createdAt) {
+        this.login = login;
+        this.passwordHash = passwordHash;
+        this.firstName = firstName;
+        this.secondName = secondName;
+        this.lastName = lastName;
+        this.contactNumber = contactNumber;
+        this.address = address;
+        this.userType = userType;
+        this.isActive = isActive == null || isActive;
+        this.createdAt = createdAt == null ? Instant.now() : createdAt;
+    }
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {

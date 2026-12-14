@@ -39,9 +39,7 @@ public class CountryService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Country code already exists");
         }
 
-        Country country = new Country();
-        country.setCode(request.code());
-        country.setName(request.name());
+        Country country = new Country(request.code(), request.name());
 
         return toResponse(countryRepository.saveAndFlush(country));
     }

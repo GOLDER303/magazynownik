@@ -44,9 +44,8 @@ public class AddressService {
     public AddressResponseDTO create(AddressRequestDTO request) {
         City city = findCity(request.cityId());
 
-        Address address = new Address();
-
-        updateFields(address, request, city);
+        Address address = new Address(city, request.postalCode(), request.street(), request.buildingNumber(),
+                request.apartmentNumber());
 
         return toAddressResponseDTO(addressRepository.saveAndFlush(address));
     }
@@ -97,14 +96,6 @@ public class AddressService {
     private City findCity(Integer id) {
         return cityRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "City not found"));
-    }
-
-    private void updateFields(Address address, AddressRequestDTO request, City city) {
-        address.setCity(city);
-        address.setPostalCode(request.postalCode());
-        address.setStreet(request.street());
-        address.setBuildingNumber(request.buildingNumber());
-        address.setApartmentNumber(request.apartmentNumber());
     }
 
     private AddressResponseDTO toAddressResponseDTO(Address address) {

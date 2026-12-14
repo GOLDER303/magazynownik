@@ -42,10 +42,7 @@ public class CategoryService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Category name already exists under this parent");
         }
 
-        Category category = new Category();
-        category.setParent(parent);
-        category.setName(request.name());
-        category.setIsActive(request.isActive() == null || request.isActive());
+        Category category = new Category(parent, request.name(), request.isActive());
 
         return toCategoryResponseDTO(categoryRepository.saveAndFlush(category));
     }
