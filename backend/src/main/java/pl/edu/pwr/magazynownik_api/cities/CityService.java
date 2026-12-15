@@ -46,9 +46,7 @@ public class CityService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "City name already exists in this country");
         }
 
-        City city = new City();
-        city.setCountry(country);
-        city.setName(request.name());
+        City city = new City(country, request.name());
 
         return toCityResponseDTO(cityRepository.saveAndFlush(city));
     }
