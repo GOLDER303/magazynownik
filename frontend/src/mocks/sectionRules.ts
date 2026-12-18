@@ -29,8 +29,9 @@ export function validateSectionNesting(store: SectionRulesStore, candidate: Sect
     return `Sekcja typu ${childType?.name} nie może znajdować się w sekcji typu ${parentType?.name}`;
   }
 
-  const isMovedToNewParent = candidate.id !== undefined && candidate.parentId !== candidate.previousParentId;
-  if (isMovedToNewParent && hasAncestor(store.sections, candidate.parentId, candidate.id)) {
+  const { id: sectionId } = candidate;
+  const isMovedToNewParent = sectionId !== undefined && candidate.parentId !== candidate.previousParentId;
+  if (isMovedToNewParent && hasAncestor(store.sections, candidate.parentId, sectionId)) {
     return "Przeniesienie utworzyłoby cykl w drzewie sekcji";
   }
   return undefined;
