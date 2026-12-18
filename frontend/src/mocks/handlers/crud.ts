@@ -1,4 +1,4 @@
-import { http, HttpResponse, type RequestHandler } from "msw";
+import { http, HttpResponse, type JsonBodyType, type RequestHandler } from "msw";
 import { getNextId } from "../db";
 import { getRequestUser } from "./auth";
 import { createErrorResponse, getApiUrl } from "./http";
@@ -8,7 +8,7 @@ export type RequestFields = Record<string, unknown>;
 type CrudHandlerConfig<TRecord extends { id: number }> = {
   path: string;
   getRecords: () => TRecord[];
-  toResponse: (record: TRecord) => unknown;
+  toResponse: (record: TRecord) => JsonBodyType;
   // Validates create fields or patch fields merged onto the stored record.
   buildRecord: (fields: RequestFields, recordId: number | undefined) => Omit<TRecord, "id"> | Response;
   getDeleteConflict?: (record: TRecord) => string | undefined;
