@@ -1,7 +1,7 @@
 import { http, HttpResponse } from "msw";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { getApiUrl } from "../mocks/handlers/http";
+import { createErrorResponse, getApiUrl } from "../mocks/handlers/http";
 import { server } from "../mocks/server";
 import { AppRoutes } from "../app/router";
 import { renderWithProviders } from "../test/render";
@@ -68,6 +68,19 @@ describe("LoginPage", () => {
     releaseLogin();
     expect(await screen.findByText("Nieprawidłowy login lub hasło")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Zaloguj się" })).toBeEnabled();
+  });
+
+  it("clears the stored token when loading the profile fails after login", async () => {
+    server.use(http.get(getApiUrl("/auth/me"), () => createErrorResponse(500, "Internal Server Error")));
+    const { user } = renderWithProviders(<AppRoutes />, { route: "/login" });
+
+    await user.type(screen.getByLabelText("Login"), "worker");
+    await user.type(screen.getByLabelText("Hasło"), "password");
+    await user.click(screen.getByRole("button", { name: "Zaloguj się" }));
+
+    expect(await screen.findByText("Błąd serwera")).toBeInTheDocument();
+    expect(sessionStorage.getItem("magazynownik.token")).toBeNull();
+    expect(localStorage.getItem("magazynownik.token")).toBeNull();
   });
 
   it("lands a worker on their home page after login", async () => {

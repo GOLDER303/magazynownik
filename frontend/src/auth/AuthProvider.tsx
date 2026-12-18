@@ -47,9 +47,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: { login: loginValue, password },
       });
       setToken(tokenResponse.accessToken, isRemembered);
-      const currentUser = await queryClient.fetchQuery({ queryKey: ME_QUERY_KEY, queryFn: fetchCurrentUser });
-      setSessionState({ token: tokenResponse.accessToken, isSessionExpired: false });
-      return currentUser;
+      try {
+        const currentUser = await queryClient.fetchQuery({ queryKey: ME_QUERY_KEY, queryFn: fetchCurrentUser });
+        setSessionState({ token: tokenResponse.accessToken, isSessionExpired: false });
+        return currentUser;
+      } catch (profileError) {
+        clearToken();
+        queryClient.removeQueries({ queryKey: ME_QUERY_KEY });
+        setSessionState({ token: null, isSessionExpired: false });
+        throw profileError;
+      }
     },
     [queryClient],
   );
