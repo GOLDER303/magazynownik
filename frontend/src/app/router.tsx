@@ -8,12 +8,14 @@ import type { Role } from "../auth/roles";
 import { AppShell } from "../layout/AppShell";
 import { NAVIGATION } from "../layout/navigation";
 import { AddressesPage } from "../features/addresses/AddressesPage";
+import { UsersPage } from "../features/users/UsersPage";
 import { PlaceholderPage } from "../layout/PlaceholderPage";
 
 const ROLES: Role[] = ["admin", "warehouseman", "worker"];
 
 // Built pages keyed by route path; other paths show a placeholder.
 const PAGE_ELEMENTS: Record<string, ReactElement> = {
+  "/admin/users": <UsersPage />,
   "/admin/addresses": <AddressesPage />,
 };
 

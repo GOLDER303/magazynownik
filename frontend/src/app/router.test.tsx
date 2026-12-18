@@ -20,20 +20,20 @@ describe("app routing", () => {
   });
 
   it.each<[Role, string]>([
-    ["admin", "Lista użytkowników"],
+    ["admin", "Użytkownicy"],
     ["warehouseman", "Przegląd dnia"],
     ["worker", "Dostępny sprzęt"],
   ])("redirects %s from / to their home page", async (role, homeTitle) => {
     renderWithProviders(<AppRoutes />, { route: "/", as: role });
 
-    expect(await screen.findByRole("heading", { name: homeTitle })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: homeTitle, level: 1 })).toBeInTheDocument();
   });
 
   it("sends a worker away from admin routes to their catalog", async () => {
     renderWithProviders(<AppRoutes />, { route: "/admin/users", as: "worker" });
 
     expect(await screen.findByRole("heading", { name: "Dostępny sprzęt" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Lista użytkowników" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Użytkownicy" })).not.toBeInTheDocument();
   });
 
   it("opens a placeholder page for a nav item of the user's role", async () => {
@@ -45,7 +45,7 @@ describe("app routing", () => {
   it("redirects a signed in user away from the login page", async () => {
     renderWithProviders(<AppRoutes />, { route: "/login", as: "admin" });
 
-    expect(await screen.findByRole("heading", { name: "Lista użytkowników" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Użytkownicy", level: 1 })).toBeInTheDocument();
   });
 
   it("drops an expired token at boot and asks to log in again", async () => {
