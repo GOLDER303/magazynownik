@@ -10,6 +10,7 @@ import { NAVIGATION } from "../layout/navigation";
 import { CatalogDictPage } from "../features/catalog-dict/CatalogDictPage";
 import { AddressesPage } from "../features/addresses/AddressesPage";
 import { SectionsPage } from "../features/sections/SectionsPage";
+import { CatalogPage } from "../features/stock/CatalogPage";
 import { UsersPage } from "../features/users/UsersPage";
 import { PlaceholderPage } from "../layout/PlaceholderPage";
 
@@ -21,6 +22,7 @@ const PAGE_ELEMENTS: Record<string, ReactElement> = {
   "/admin/addresses": <AddressesPage />,
   "/warehouse/models": <CatalogDictPage />,
   "/warehouse/sections": <SectionsPage />,
+  "/warehouse/catalog": <CatalogPage />,
 };
 
 // Routes reachable without a nav entry, keyed by role.
