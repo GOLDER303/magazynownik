@@ -236,6 +236,16 @@ describe("UsersPage activation and delete", () => {
     expect(within(adminRow).getByRole("button", { name: "Usuń" })).toBeDisabled();
   });
 
+  it("locks the active checkbox when the admin edits their own account", async () => {
+    const { user } = renderUsersPage();
+    const adminRow = await findUserRow("admin");
+
+    await user.click(within(adminRow).getByRole("button", { name: "Edytuj" }));
+
+    const panel = screen.getByRole("region", { name: "Edycja użytkownika" });
+    expect(within(panel).getByRole("checkbox", { name: "Konto aktywne" })).toBeDisabled();
+  });
+
   it("suggests deactivation when a user with loans cannot be deleted", async () => {
     const { user } = renderUsersPage();
     const workerRow = await findUserRow("worker");
