@@ -78,7 +78,7 @@ function authorizeWrite(request: Request): MockUser | Response {
   return requestUser.role === "admin" ? requestUser : createErrorResponse(403, "Forbidden");
 }
 
-const userNotFound = () => createErrorResponse(404, "Not Found", "User not found");
+const createUserNotFoundResponse = () => createErrorResponse(404, "Not Found", "User not found");
 const findUser = (idParam: unknown) => db.users.find((user) => user.id === Number(idParam));
 
 export const userHandlers = [
@@ -101,7 +101,7 @@ export const userHandlers = [
     const storedUser = findUser(params.id);
     const requestUser = authorizeRead(request, storedUser?.role ?? null);
     if (requestUser instanceof Response) return requestUser;
-    return storedUser ? HttpResponse.json(toUserResponse(storedUser)) : userNotFound();
+    return storedUser ? HttpResponse.json(toUserResponse(storedUser)) : createUserNotFoundResponse();
   }),
   http.post(usersUrl, async ({ request }) => {
     const requestUser = authorizeWrite(request);
@@ -127,7 +127,7 @@ export const userHandlers = [
     const requestUser = authorizeWrite(request);
     if (requestUser instanceof Response) return requestUser;
     const storedUser = findUser(params.id);
-    if (!storedUser) return userNotFound();
+    if (!storedUser) return createUserNotFoundResponse();
     const patchFields = getDefinedFields((await request.json()) as RequestFields);
     if (storedUser.id === requestUser.id && patchFields.isActive === false) {
       return createErrorResponse(409, "Conflict", "Cannot deactivate own account");
@@ -149,7 +149,7 @@ export const userHandlers = [
     const requestUser = authorizeWrite(request);
     if (requestUser instanceof Response) return requestUser;
     const storedUser = findUser(params.id);
-    if (!storedUser) return userNotFound();
+    if (!storedUser) return createUserNotFoundResponse();
     if (storedUser.id === requestUser.id) return createErrorResponse(409, "Conflict", "Cannot delete own account");
     if (hasLoanHistory(storedUser.id)) return createErrorResponse(409, "Conflict", "User is referenced by loans");
     db.users.splice(db.users.indexOf(storedUser), 1);

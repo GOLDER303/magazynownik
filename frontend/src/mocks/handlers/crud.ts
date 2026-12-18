@@ -47,21 +47,21 @@ export function createCrudHandlers<TRecord extends { id: number }>(config: CrudH
   const collectionUrl = getApiUrl(config.path);
   const itemUrl = `${collectionUrl}/:id`;
   const findRecord = (idParam: unknown) => config.getRecords().find((record) => record.id === Number(idParam));
-  const notFound = () => createErrorResponse(404, "Not Found", config.notFoundMessage);
-  const unauthorized = () => createErrorResponse(401, "Unauthorized");
+  const createNotFoundResponse = () => createErrorResponse(404, "Not Found", config.notFoundMessage);
+  const createUnauthorizedResponse = () => createErrorResponse(401, "Unauthorized");
 
   return [
     http.get(collectionUrl, ({ request }) => {
-      if (!getRequestUser(request)) return unauthorized();
+      if (!getRequestUser(request)) return createUnauthorizedResponse();
       return HttpResponse.json(config.getRecords().map(config.toResponse));
     }),
     http.get(itemUrl, ({ request, params }) => {
-      if (!getRequestUser(request)) return unauthorized();
+      if (!getRequestUser(request)) return createUnauthorizedResponse();
       const storedRecord = findRecord(params.id);
-      return storedRecord ? HttpResponse.json(config.toResponse(storedRecord)) : notFound();
+      return storedRecord ? HttpResponse.json(config.toResponse(storedRecord)) : createNotFoundResponse();
     }),
     http.post(collectionUrl, async ({ request }) => {
-      if (!getRequestUser(request)) return unauthorized();
+      if (!getRequestUser(request)) return createUnauthorizedResponse();
       const recordFields = config.buildRecord((await request.json()) as RequestFields, undefined);
       if (recordFields instanceof Response) return recordFields;
       const createdRecord = { ...recordFields, id: getNextId(config.getRecords()) } as TRecord;
@@ -69,9 +69,9 @@ export function createCrudHandlers<TRecord extends { id: number }>(config: CrudH
       return HttpResponse.json(config.toResponse(createdRecord), { status: 201 });
     }),
     http.patch(itemUrl, async ({ request, params }) => {
-      if (!getRequestUser(request)) return unauthorized();
+      if (!getRequestUser(request)) return createUnauthorizedResponse();
       const storedRecord = findRecord(params.id);
-      if (!storedRecord) return notFound();
+      if (!storedRecord) return createNotFoundResponse();
       const patchFields = getDefinedFields((await request.json()) as RequestFields);
       const recordFields = config.buildRecord({ ...storedRecord, ...patchFields }, storedRecord.id);
       if (recordFields instanceof Response) return recordFields;
@@ -79,9 +79,9 @@ export function createCrudHandlers<TRecord extends { id: number }>(config: CrudH
       return HttpResponse.json(config.toResponse(storedRecord));
     }),
     http.delete(itemUrl, ({ request, params }) => {
-      if (!getRequestUser(request)) return unauthorized();
+      if (!getRequestUser(request)) return createUnauthorizedResponse();
       const storedRecord = findRecord(params.id);
-      if (!storedRecord) return notFound();
+      if (!storedRecord) return createNotFoundResponse();
       const conflictMessage = config.getDeleteConflict?.(storedRecord);
       if (conflictMessage) return createErrorResponse(409, "Conflict", conflictMessage);
       const records = config.getRecords();
