@@ -308,3 +308,83 @@ Used by the "Alerty stanów" page, its nav badge and the catalog banner.
 ### Hybrid mode note
 
 In `missing` mode items and stock are mocked while models, categories, units and section types come from the backend. The mock computes stock from its own copy of the V11 seed (models 1 to 3, sections 1 to 3, the two V11 loans), so models or sections added on the real backend are unknown to the mocked items (`404`) until `/items` and `/stock` exist on the backend. The Polish demo data (Bosch, Makita, Młotek, Poziomica, Wkręty, Silikon, Taśma, one overdue loan) is loaded only in `all` mode.
+
+## Loans (missing)
+
+Backed by tables `loans`, `loan_lines`, `loan_returns` (V6–V7) and the availability function `fn_get_item_available_qty`. Warehouseman only for now (`403` for other roles); the worker gets his own loans from `GET /me/loans` (phase 7).
+
+### `LoanSummary`
+
+```json
+{
+  "id": 1,
+  "issuedBy": { "id": 1, "firstName": "Alex", "lastName": "Administrator" },
+  "borrower": { "id": 3, "firstName": "Wade", "lastName": "Worker", "contactNumber": "+49100100102" },
+  "issuedAt": "2026-01-05T09:00:00",
+  "dueDate": "2026-01-12",
+  "settledAt": null,
+  "status": "partially_returned",
+  "remarks": "Partially returned drill loan",
+  "lineCount": 1,
+  "openLineCount": 1,
+  "isOverdue": true
+}
+```
+
+- `status`: `open | partially_returned | settled | cancelled`.
+- `openLineCount`: lines with `qtyOutstanding > 0`. Consumable lines are never outstanding.
+- `isOverdue`: status `open`/`partially_returned`, `dueDate` set and before today (as `v_overdue_loans`). The UI also derives it from `dueDate` and shows the pill "Przeterminowane" instead of the stored status.
+- The UI numbers documents `WYP/{year of issuedAt}/{id padded to 4}`.
+
+### `LoanDetail` = `LoanSummary` + lines + returns
+
+```json
+{
+  "lines": [
+    {
+      "id": 1, "itemId": 2, "itemModelId": 2, "modelName": "Cordless Drill", "serialNumber": null,
+      "kind": "returnable", "unitSymbol": "pcs", "qtyIssued": 2, "qtyReturned": 1, "qtyOutstanding": 1
+    }
+  ],
+  "returns": [
+    {
+      "id": 1, "loanLineId": 1, "qty": 1, "condition": "ok", "returnedAt": "2026-01-13T09:00:00",
+      "receivedBy": { "id": 2, "firstName": "Wanda", "lastName": "Warehouse" }, "comment": "Returned one drill in good condition"
+    }
+  ]
+}
+```
+
+`qtyOutstanding` = `qtyIssued - qtyReturned`, `0` for consumables.
+
+### `GET /loans?status=&borrowerId=` → `LoanSummary[]`
+
+Newest first. `status` takes one value or a comma separated list (`status=open,partially_returned` feeds "Aktywne wypożyczenia" and its nav badge). `borrowerId` feeds the worker card on the new loan form (active and overdue counts).
+
+### `GET /loans/{id}` → `LoanDetail`
+
+`404` when missing.
+
+### `POST /loans` → `201 LoanDetail`
+
+```json
+{ "borrowerId": 3, "dueDate": "2026-12-24", "remarks": "Budowa B-04", "lines": [{ "itemId": 2, "qty": 1 }] }
+```
+
+- `issuedBy` is the caller from the token; `issuedAt` is now; `status` is `open`.
+- `dueDate` is optional in the DB but the UI always sends it.
+- `400`: missing `borrowerId`, inactive borrower, `dueDate` before today, empty `lines`, an item twice in `lines`, `qty ≤ 0`, more than 3 decimals, a fraction when the unit has `allowsFraction = false`, `qty ≠ 1` for a serializable item, withdrawn item (`isActive = false`).
+- `404`: unknown borrower or item.
+- `409` when `qty` exceeds `fn_get_item_available_qty`. The message must name the model, e.g. `Niewystarczająca dostępność: Cordless Drill (dostępne: 3)`; please also add the field `itemId` to the error body. The UI shows the message on the matching line (by `itemId`, else by model name in the message), otherwise above the submit button, and reloads stock.
+- Consumable lines decrement `items.quantity` immediately and are never returned.
+- The whole request is one transaction: any failing line rejects the loan.
+
+### `POST /loans/{id}/cancel` → `200 LoanDetail`
+
+- Only an `open` loan without any returns; otherwise `409`. `404` when missing.
+- Sets `status = cancelled`, which frees the returnable and serializable quantities; restores the consumable quantities taken at issue.
+- UI: "Anuluj wypożyczenie" on the loan detail, behind a confirmation.
+
+### Hybrid mode note
+
+In `missing` mode loans live in the mock next to the mocked items and stock, so issuing or cancelling changes the mocked availability only.
