@@ -15,6 +15,7 @@ type DataTableProps<TRow> = {
   getRowKey: (row: TRow) => string | number;
   emptyContent?: ReactNode;
   ariaLabel?: string;
+  onRowClick?: (row: TRow) => void;
 };
 
 type SortState = {
@@ -31,7 +32,7 @@ function compareSortValues(leftValue: string | number, rightValue: string | numb
 }
 
 // Table whose headers sort the rows when the column has a sort value.
-export function DataTable<TRow>({ columns, rows, getRowKey, emptyContent, ariaLabel }: DataTableProps<TRow>) {
+export function DataTable<TRow>({ columns, rows, getRowKey, emptyContent, ariaLabel, onRowClick }: DataTableProps<TRow>) {
   const [sortState, setSortState] = useState<SortState | null>(null);
 
   const sortedRows = useMemo(() => {
@@ -86,7 +87,11 @@ export function DataTable<TRow>({ columns, rows, getRowKey, emptyContent, ariaLa
         </thead>
         <tbody>
           {sortedRows.map((row) => (
-            <tr key={getRowKey(row)} className="border-b border-line last:border-b-0">
+            <tr
+              key={getRowKey(row)}
+              onClick={onRowClick ? () => onRowClick(row) : undefined}
+              className={`border-b border-line last:border-b-0 ${onRowClick ? "cursor-pointer hover:bg-page" : ""}`}
+            >
               {columns.map((column) => (
                 <td key={column.key} className={`px-4 py-3 align-middle text-ink ${column.className ?? ""}`}>
                   {column.render(row)}

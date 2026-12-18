@@ -65,4 +65,16 @@ describe("DataTable", () => {
 
     expect(screen.getByText("Brak owoców")).toBeInTheDocument();
   });
+
+  it("calls the row click handler with the clicked row", async () => {
+    const user = userEvent.setup();
+    const clickedNames: string[] = [];
+    render(
+      <DataTable columns={FRUIT_COLUMNS} rows={FRUIT_ROWS} getRowKey={(row) => row.id} onRowClick={(row) => clickedNames.push(row.name)} />,
+    );
+
+    await user.click(screen.getByText("Ananas"));
+
+    expect(clickedNames).toEqual(["Ananas"]);
+  });
 });
