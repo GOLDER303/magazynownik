@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { HttpResponse, http } from "msw";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "../../app/router";
 import { db } from "../../mocks/db";
+import { server } from "../../mocks/server";
 import { getAvailableQty } from "../../mocks/stockRules";
 import { renderWithProviders } from "../../test/render";
 
@@ -69,6 +71,34 @@ describe("LoanDetailPage", () => {
     expect(screen.queryByRole("button", { name: "Anuluj wypożyczenie" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Przyjmij zwrot" })).not.toBeInTheDocument();
     expect(getAvailableQty(db, 1)).toBe(1);
+  });
+
+  it("refetches the loan on a cancel conflict so the cancel button disappears", async () => {
+    const { user } = renderLoanDetail(2);
+    await user.click(await screen.findByRole("button", { name: "Anuluj wypożyczenie" }));
+    db.loans[1].status = "settled";
+
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Anuluj wypożyczenie" }));
+
+    expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent(
+      "Można anulować tylko otwarte wypożyczenie bez zwrotów",
+    );
+    await waitFor(() => expect(screen.getByText("Rozliczone")).toBeInTheDocument());
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Anuluj" }));
+    expect(screen.queryByRole("button", { name: "Anuluj wypożyczenie" })).not.toBeInTheDocument();
+  });
+
+  it("clears an earlier cancel error when the dialog is closed and reopened", async () => {
+    server.use(http.post("*/loans/:id/cancel", () => HttpResponse.json({ message: "" }, { status: 409 }), { once: true }));
+    const { user } = renderLoanDetail(2);
+    await user.click(await screen.findByRole("button", { name: "Anuluj wypożyczenie" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Anuluj wypożyczenie" }));
+    expect(await within(screen.getByRole("dialog")).findByRole("alert")).toBeInTheDocument();
+
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Anuluj" }));
+    await user.click(screen.getByRole("button", { name: "Anuluj wypożyczenie" }));
+
+    expect(within(screen.getByRole("dialog")).queryByRole("alert")).not.toBeInTheDocument();
   });
 
   it("shows a not found error for an unknown loan", async () => {

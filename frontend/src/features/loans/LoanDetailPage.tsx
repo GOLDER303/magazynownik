@@ -1,6 +1,8 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Undo2, XCircle } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
+import { ApiError } from "../../api/client";
 import { describeError } from "../../api/errors";
 import { Button } from "../../ui/Button";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
@@ -90,6 +92,7 @@ function getReturnColumns(loanLines: LoanLine[]): DataTableColumn<LoanReturn>[] 
 // Header, lines and returns of a loaded loan, with cancel and return actions.
 function LoanDetailView({ loan }: { loan: LoanDetail }) {
   const { showToast } = useToast();
+  const queryClient = useQueryClient();
   const cancelLoanMutation = useCancelLoan();
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const loanNumber = getLoanNumber(loan);
@@ -97,12 +100,27 @@ function LoanDetailView({ loan }: { loan: LoanDetail }) {
   const canCancel = loan.status === "open" && loan.returns.length === 0;
   const canReturn = loan.status === "open" || loan.status === "partially_returned";
 
-  // Cancels the loan and closes the dialog.
+  // Opens the cancel dialog without an error of an earlier attempt.
+  function openCancelDialog() {
+    cancelLoanMutation.reset();
+    setIsCancelDialogOpen(true);
+  }
+
+  // Closes the cancel dialog and drops its error.
+  function closeCancelDialog() {
+    cancelLoanMutation.reset();
+    setIsCancelDialogOpen(false);
+  }
+
+  // Cancels the loan and closes the dialog; a conflict reloads the loan data.
   function cancelLoan() {
     cancelLoanMutation.mutate(loan.id, {
       onSuccess: () => {
         setIsCancelDialogOpen(false);
         showToast(`Anulowano ${loanNumber}`);
+      },
+      onError: (error) => {
+        if (error instanceof ApiError && error.status === 409) void queryClient.invalidateQueries({ queryKey: ["loans"] });
       },
     });
   }
@@ -121,7 +139,7 @@ function LoanDetailView({ loan }: { loan: LoanDetail }) {
               </Link>
             )}
             {canCancel && (
-              <Button variant="secondary" onClick={() => setIsCancelDialogOpen(true)}>
+              <Button variant="secondary" onClick={openCancelDialog}>
                 <XCircle aria-hidden="true" className="size-4" />
                 Anuluj wypożyczenie
               </Button>
@@ -161,7 +179,7 @@ function LoanDetailView({ loan }: { loan: LoanDetail }) {
           title="Anulować wypożyczenie?"
           confirmLabel="Anuluj wypożyczenie"
           onConfirm={cancelLoan}
-          onCancel={() => setIsCancelDialogOpen(false)}
+          onCancel={closeCancelDialog}
           isPending={cancelLoanMutation.isPending}
           errorMessage={
             cancelLoanMutation.error
