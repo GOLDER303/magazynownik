@@ -20,9 +20,9 @@ export function LoginPage() {
   const [passwordValue, setPasswordValue] = useState("");
   const [isRemembered, setIsRemembered] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
-  const { login, user } = useAuth();
+  const { login, user, isSessionExpired: isTokenDropped } = useAuth();
   const [searchParams] = useSearchParams();
-  const isSessionExpired = searchParams.get("reason") === "expired";
+  const isSessionExpired = isTokenDropped || searchParams.get("reason") === "expired";
   const loginMutation = useMutation({
     mutationFn: (credentials: LoginCredentials) => login(credentials),
   });

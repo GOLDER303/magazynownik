@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactElement } from "react";
+import { StrictMode, type ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import { setToken } from "../api/token";
 import { AppProviders } from "../app/providers";
@@ -26,9 +26,11 @@ export function renderWithProviders(ui: ReactElement, { route = "/", as }: Rende
   });
   const user = userEvent.setup();
   const renderResult = render(
-    <MemoryRouter initialEntries={[route]}>
-      <AppProviders queryClient={queryClient}>{ui}</AppProviders>
-    </MemoryRouter>,
+    <StrictMode>
+      <MemoryRouter initialEntries={[route]}>
+        <AppProviders queryClient={queryClient}>{ui}</AppProviders>
+      </MemoryRouter>
+    </StrictMode>,
   );
   return { user, queryClient, ...renderResult };
 }

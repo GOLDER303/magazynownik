@@ -92,4 +92,13 @@ describe("LoginPage", () => {
     expect(await screen.findByRole("heading", { name: "Przegląd dnia" })).toBeInTheDocument();
     expect(localStorage.getItem("magazynownik.token")).not.toBeNull();
   });
+
+  it("shows the expiry notice when a broken token was dropped at boot", async () => {
+    localStorage.setItem("magazynownik.token", "abc");
+
+    renderWithProviders(<AppRoutes />, { route: "/login" });
+
+    expect(await screen.findByText("Sesja wygasła, zaloguj się ponownie")).toBeInTheDocument();
+    expect(localStorage.getItem("magazynownik.token")).toBeNull();
+  });
 });
