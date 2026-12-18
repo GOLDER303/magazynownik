@@ -14,7 +14,7 @@ import { useToast } from "../../ui/toastContext";
 import { DictionaryTabLayout, RowActions } from "../addresses/DictionaryTabLayout";
 import { ActivePill } from "../shared/ActivePill";
 import { DeleteRecordDialog } from "../shared/DeleteRecordDialog";
-import { buildTreeRows, getParentOptionRows, type TreeRow } from "../shared/tree";
+import { buildTreeRows, getIndentedLabel, getParentOptionRows, type TreeRow } from "../shared/tree";
 import { TreeNameCell } from "../shared/TreeNameCell";
 import { useEditingState } from "../shared/useEditingState";
 
@@ -184,8 +184,7 @@ function SectionPanel({ editedSection, allSections, onClose }: SectionPanelProps
           {canChooseNoParent && <option value="">Brak (sekcja główna)</option>}
           {parentOptionRows.map(({ record: section, depth }) => (
             <option key={section.id} value={section.id}>
-              {" ".repeat(depth)}
-              {section.name}
+              {getIndentedLabel(section.name, depth)}
             </option>
           ))}
         </Select>

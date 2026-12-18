@@ -17,7 +17,7 @@ import { DictionaryTabLayout, RowActions } from "../addresses/DictionaryTabLayou
 import { ActivePill } from "../shared/ActivePill";
 import { DeleteRecordDialog } from "../shared/DeleteRecordDialog";
 import { formatQuantity } from "../shared/numberFormat";
-import { buildTreeRows } from "../shared/tree";
+import { buildTreeRows, getIndentedLabel } from "../shared/tree";
 import { useEditingState } from "../shared/useEditingState";
 import { ITEM_KIND_LABELS, ITEM_KIND_TONES, ITEM_KINDS } from "./itemKind";
 import {
@@ -218,8 +218,7 @@ function ModelPanel({ editedModel, allModels, onClose }: ModelPanelProps) {
           <option value="">— wybierz kategorię —</option>
           {categoryRows.map(({ record: category, depth }) => (
             <option key={category.id} value={category.id}>
-              {" ".repeat(depth)}
-              {category.name}
+              {getIndentedLabel(category.name, depth)}
             </option>
           ))}
         </Select>

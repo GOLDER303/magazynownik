@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTreeRows, getParentOptionRows } from "./tree";
+import { buildTreeRows, getIndentedLabel, getParentOptionRows } from "./tree";
 
 type Node = { id: number; parentId: number | null; name: string };
 
@@ -40,5 +40,15 @@ describe("getParentOptionRows", () => {
 
   it("keeps every record when creating", () => {
     expect(getParentOptionRows(NODES, (node) => node.name, undefined)).toHaveLength(5);
+  });
+});
+
+describe("getIndentedLabel", () => {
+  it("returns the plain name at depth 0", () => {
+    expect(getIndentedLabel("Narzędzia", 0)).toBe("Narzędzia");
+  });
+
+  it("prefixes non-collapsing spaces per depth level", () => {
+    expect(getIndentedLabel("Wiertarki", 2)).toBe("\u00a0\u00a0\u00a0\u00a0Wiertarki");
   });
 });

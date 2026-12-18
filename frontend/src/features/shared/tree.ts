@@ -52,3 +52,8 @@ export function getParentOptionRows<TRecord extends TreeRecord>(
   while (subtreeEndIndex < treeRows.length && treeRows[subtreeEndIndex].depth > editedDepth) subtreeEndIndex += 1;
   return [...treeRows.slice(0, editedRowIndex), ...treeRows.slice(subtreeEndIndex)];
 }
+
+// Option label indented by two non-breaking spaces per depth level.
+export function getIndentedLabel(name: string, depth: number): string {
+  return `${"\u00a0\u00a0".repeat(depth)}${name}`;
+}

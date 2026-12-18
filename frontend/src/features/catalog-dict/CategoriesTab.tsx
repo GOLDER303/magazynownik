@@ -14,7 +14,7 @@ import { useToast } from "../../ui/toastContext";
 import { DictionaryTabLayout, RowActions } from "../addresses/DictionaryTabLayout";
 import { ActivePill } from "../shared/ActivePill";
 import { DeleteRecordDialog } from "../shared/DeleteRecordDialog";
-import { buildTreeRows, getParentOptionRows, type TreeRow } from "../shared/tree";
+import { buildTreeRows, getIndentedLabel, getParentOptionRows, type TreeRow } from "../shared/tree";
 import { TreeNameCell } from "../shared/TreeNameCell";
 import { useEditingState } from "../shared/useEditingState";
 
@@ -156,8 +156,7 @@ function CategoryPanel({ editedCategory, allCategories, onClose }: CategoryPanel
           {canChooseNoParent && <option value="">Brak (kategoria główna)</option>}
           {parentOptionRows.map(({ record: category, depth }) => (
             <option key={category.id} value={category.id}>
-              {" ".repeat(depth)}
-              {category.name}
+              {getIndentedLabel(category.name, depth)}
             </option>
           ))}
         </Select>
