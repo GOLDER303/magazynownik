@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "../../app/router";
@@ -66,7 +66,7 @@ describe("ItemPanel create", () => {
     expect(newRow).toHaveTextContent("LT-2025-002");
     expect(newRow).toHaveTextContent("1 / 1 pcs");
     expect(await within(newRow).findByText("Dostępny")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Dodaj przedmiot" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Dodaj przedmiot" })).not.toBeInTheDocument());
   });
 
   it("hides the serial field for a consumable and rejects decimals in an integer unit", async () => {
