@@ -3,13 +3,9 @@ import { Link, useLocation } from "react-router";
 import logoUrl from "../assets/logo.svg";
 import { useAuth } from "../auth/authContext";
 import { ROLE_LABELS } from "../auth/roles";
+import { getInitials } from "../features/shared/personName";
 import { NavBadge } from "./NavBadge";
 import { getActiveNavItem, NAVIGATION } from "./navigation";
-
-// First letters of the first and last name.
-function getInitials(firstName: string, lastName: string): string {
-  return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
-}
 
 export function Sidebar() {
   const { user, logout } = useAuth();
