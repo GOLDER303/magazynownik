@@ -7,6 +7,7 @@ import { RoleHomeRedirect } from "../auth/RoleHomeRedirect";
 import type { Role } from "../auth/roles";
 import { AppShell } from "../layout/AppShell";
 import { NAVIGATION } from "../layout/navigation";
+import { CatalogDictPage } from "../features/catalog-dict/CatalogDictPage";
 import { AddressesPage } from "../features/addresses/AddressesPage";
 import { UsersPage } from "../features/users/UsersPage";
 import { PlaceholderPage } from "../layout/PlaceholderPage";
@@ -17,6 +18,7 @@ const ROLES: Role[] = ["admin", "warehouseman", "worker"];
 const PAGE_ELEMENTS: Record<string, ReactElement> = {
   "/admin/users": <UsersPage />,
   "/admin/addresses": <AddressesPage />,
+  "/warehouse/models": <CatalogDictPage />,
 };
 
 // Routes reachable without a nav entry, keyed by role.
