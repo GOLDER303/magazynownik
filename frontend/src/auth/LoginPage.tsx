@@ -1,11 +1,13 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { Navigate, useSearchParams } from "react-router";
 import { describeError } from "../api/errors";
 import logoUrl from "../assets/logo.svg";
 import { Button } from "../ui/Button";
 import { Checkbox } from "../ui/Checkbox";
 import { TextField } from "../ui/TextField";
 import { useAuth, type LoginCredentials } from "./authContext";
+import { getRoleHome } from "./roleHome";
 import { ROLE_LABELS } from "./roles";
 
 type LoginFieldErrors = {
@@ -18,7 +20,9 @@ export function LoginPage() {
   const [passwordValue, setPasswordValue] = useState("");
   const [isRemembered, setIsRemembered] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
-  const { login } = useAuth();
+  const { login, user } = useAuth();
+  const [searchParams] = useSearchParams();
+  const isSessionExpired = searchParams.get("reason") === "expired";
   const loginMutation = useMutation({
     mutationFn: (credentials: LoginCredentials) => login(credentials),
   });
@@ -35,6 +39,8 @@ export function LoginPage() {
     loginMutation.mutate({ login: loginValue.trim(), password: passwordValue, isRemembered });
   }
 
+  if (user) return <Navigate to={getRoleHome(user.role)} replace />;
+
   return (
     <div className="flex min-h-screen justify-center bg-[#171e29]">
       <main className="flex w-full max-w-[700px] flex-col items-center bg-white px-6 pt-[18vh] pb-8">
@@ -46,6 +52,12 @@ export function LoginPage() {
             <h1 className="mt-10 text-2xl font-semibold tracking-tight text-ink">Logowanie</h1>
             <p className="mt-3 text-sm text-muted">Podaj dane dostępowe otrzymane od administratora.</p>
           </div>
+
+          {isSessionExpired && !loginMutation.error && (
+            <p role="status" className="mt-6 rounded-lg bg-accent/10 px-3 py-2 text-center text-sm text-ink">
+              Sesja wygasła, zaloguj się ponownie
+            </p>
+          )}
 
           <form noValidate onSubmit={handleSubmit} className="mt-8 flex flex-col gap-4">
             <TextField
