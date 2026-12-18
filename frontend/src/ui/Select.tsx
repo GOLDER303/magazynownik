@@ -1,19 +1,21 @@
 import { useId, type ReactNode, type SelectHTMLAttributes } from "react";
+import { REQUIRED_LABEL_CLASS } from "./fieldStyles";
 
 type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & {
   label: string;
   error?: string;
   isLabelHidden?: boolean;
+  isRequired?: boolean;
   children: ReactNode;
 };
 
-export function Select({ label, error, isLabelHidden = false, id, className = "", children, ...selectProps }: SelectProps) {
+export function Select({ label, error, isLabelHidden = false, isRequired = false, id, className = "", children, ...selectProps }: SelectProps) {
   const generatedId = useId();
   const selectId = id ?? generatedId;
   const errorId = `${selectId}-error`;
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label htmlFor={selectId} className={isLabelHidden ? "sr-only" : "text-xs font-semibold text-ink-soft"}>
+      <label htmlFor={selectId} className={isLabelHidden ? "sr-only" : `text-xs font-semibold text-ink-soft ${isRequired ? REQUIRED_LABEL_CLASS : ""}`}>
         {label}
       </label>
       <select
