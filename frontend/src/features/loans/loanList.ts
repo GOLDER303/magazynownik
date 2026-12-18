@@ -33,3 +33,13 @@ export function filterLoans(loans: LoanSummary[], loanFilters: LoanFilters, toda
     );
   });
 }
+
+// Count of loan documents with the Polish plural form, "brak" for none.
+export function getDocumentCountLabel(documentCount: number): string {
+  if (documentCount === 0) return "brak";
+  if (documentCount === 1) return "1 dokument";
+  const lastDigit = documentCount % 10;
+  const lastTwoDigits = documentCount % 100;
+  const isFewForm = lastDigit >= 2 && lastDigit <= 4 && (lastTwoDigits < 12 || lastTwoDigits > 14);
+  return `${documentCount} ${isFewForm ? "dokumenty" : "dokumentów"}`;
+}

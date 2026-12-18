@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LoanSummary } from "./api";
-import { filterLoans, getLoanDisplayStatus, getLoanNumber } from "./loanList";
+import { filterLoans, getDocumentCountLabel, getLoanDisplayStatus, getLoanNumber } from "./loanList";
 
 // Loan summary with defaults overridden by the given fields.
 function createLoanSummary(fields: Partial<LoanSummary>): LoanSummary {
@@ -49,5 +49,18 @@ describe("loanList", () => {
     expect(getIds("wyp/2026/0003", "")).toEqual([3]);
     expect(getIds("", "overdue")).toEqual([3]);
     expect(getIds("", "open")).toEqual([1, 2]);
+  });
+
+  it("labels document counts with Polish plurals", () => {
+    expect([0, 1, 2, 4, 5, 12, 22, 25].map(getDocumentCountLabel)).toEqual([
+      "brak",
+      "1 dokument",
+      "2 dokumenty",
+      "4 dokumenty",
+      "5 dokumentów",
+      "12 dokumentów",
+      "22 dokumenty",
+      "25 dokumentów",
+    ]);
   });
 });
