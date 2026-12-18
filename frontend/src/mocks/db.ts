@@ -123,7 +123,11 @@ type MockDb = {
 };
 
 // In-memory store shared by all mock handlers.
-export const db: MockDb = { countries: [], cities: [], addresses: [], users: [],
+export const db: MockDb = {
+  countries: [],
+  cities: [],
+  addresses: [],
+  users: [],
   loans: [],
   units: [],
   categories: [],
