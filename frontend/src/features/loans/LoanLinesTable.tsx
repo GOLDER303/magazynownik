@@ -11,7 +11,7 @@ import { getLineQtyError, parseQty, type LoanFormLine } from "./loanForm";
 type LoanLinesTableProps = {
   lines: LoanFormLine[];
   stockRows: StockRow[];
-  conflict: { itemId: number; message: string } | null;
+  conflictItemId: number | null;
   qtyInputRefs: RefObject<Map<number, HTMLInputElement>>;
   onQtyChange: (itemId: number, qtyText: string) => void;
   onRemove: (itemId: number) => void;
@@ -19,37 +19,57 @@ type LoanLinesTableProps = {
 
 type LineRow = {
   line: LoanFormLine;
-  stockRow: StockRow;
+  stockRow: StockRow | undefined;
 };
 
+const UNAVAILABLE_MESSAGE = "Przedmiot jest już niedostępny — usuń pozycję";
+
+// Whether the line's item is still in stock and not withdrawn.
+function isLineItemAvailable(stockRow: StockRow | undefined): stockRow is StockRow {
+  return stockRow !== undefined && stockRow.isActive;
+}
+
 // Issued lines with quantity inputs, inline errors and availability pills.
-export function LoanLinesTable({ lines, stockRows, conflict, qtyInputRefs, onQtyChange, onRemove }: LoanLinesTableProps) {
-  const lineRows = lines.flatMap((line) => {
-    const stockRow = stockRows.find((storedRow) => storedRow.itemId === line.itemId);
-    return stockRow ? [{ line, stockRow }] : [];
-  });
+export function LoanLinesTable({ lines, stockRows, conflictItemId, qtyInputRefs, onQtyChange, onRemove }: LoanLinesTableProps) {
+  const lineRows: LineRow[] = lines.map((line) => ({
+    line,
+    stockRow: stockRows.find((storedRow) => storedRow.itemId === line.itemId),
+  }));
 
   const lineColumns: DataTableColumn<LineRow>[] = [
     {
       key: "item",
       header: "Przedmiot",
-      render: ({ stockRow }) => (
-        <>
-          <span className="block font-semibold">{stockRow.modelName}</span>
-          <span className="block font-mono text-xs text-muted">
-            {getItemCode(stockRow)}
-            {stockRow.serialNumber && ` · ${stockRow.serialNumber}`}
-          </span>
-        </>
-      ),
+      render: ({ line, stockRow }) =>
+        stockRow === undefined ? (
+          <span className="block font-semibold">Przedmiot nr {line.itemId}</span>
+        ) : (
+          <>
+            <span className="block font-semibold">{stockRow.modelName}</span>
+            <span className="block font-mono text-xs text-muted">
+              {getItemCode(stockRow)}
+              {stockRow.serialNumber && ` · ${stockRow.serialNumber}`}
+            </span>
+          </>
+        ),
     },
     {
       key: "qty",
       header: "Ilość",
       className: "w-44",
       render: ({ line, stockRow }) => {
+        if (!isLineItemAvailable(stockRow)) {
+          return (
+            <p role="alert" className="text-xs text-danger">
+              {UNAVAILABLE_MESSAGE}
+            </p>
+          );
+        }
         const qtyError = getLineQtyError(line.qtyText, stockRow);
-        const conflictMessage = conflict?.itemId === line.itemId ? conflict.message : undefined;
+        const conflictMessage =
+          !qtyError && conflictItemId === line.itemId
+            ? `Niewystarczająca dostępność — dostępne: ${formatQuantity(stockRow.qtyAvailable)}`
+            : undefined;
         const isSerializable = stockRow.kind === "serializable";
         return (
           <>
@@ -77,12 +97,13 @@ export function LoanLinesTable({ lines, stockRows, conflict, qtyInputRefs, onQty
         );
       },
     },
-    { key: "unit", header: "Jedn.", render: ({ stockRow }) => stockRow.unitSymbol },
+    { key: "unit", header: "Jedn.", render: ({ stockRow }) => stockRow?.unitSymbol ?? "—" },
     {
       key: "availability",
       header: "Kontrola dostępności",
       render: ({ line, stockRow }) => {
-        const isExceeded = parseQty(line.qtyText) > stockRow.qtyAvailable || conflict?.itemId === line.itemId;
+        if (!isLineItemAvailable(stockRow)) return "—";
+        const isExceeded = parseQty(line.qtyText) > stockRow.qtyAvailable || conflictItemId === line.itemId;
         return (
           <StatusPill tone={isExceeded ? "danger" : "success"}>dostępne: {formatQuantity(stockRow.qtyAvailable)}</StatusPill>
         );
@@ -92,7 +113,9 @@ export function LoanLinesTable({ lines, stockRows, conflict, qtyInputRefs, onQty
       key: "actions",
       header: "",
       className: "w-14",
-      render: ({ stockRow }) => <IconButton icon={Trash2} label={`Usuń: ${stockRow.modelName}`} onClick={() => onRemove(stockRow.itemId)} />,
+      render: ({ line, stockRow }) => (
+        <IconButton icon={Trash2} label={`Usuń: ${stockRow?.modelName ?? `przedmiot nr ${line.itemId}`}`} onClick={() => onRemove(line.itemId)} />
+      ),
     },
   ];
 

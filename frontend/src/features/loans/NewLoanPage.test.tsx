@@ -1,8 +1,10 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
+import { HttpResponse, http } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AppRoutes } from "../../app/router";
 import { db } from "../../mocks/db";
+import { server } from "../../mocks/server";
 import { getShiftedIsoDate, pinTodayToMidday, restoreClock } from "../../test/dates";
 import { renderWithProviders } from "../../test/render";
 import type { StockRow } from "../stock/api";
@@ -205,7 +207,7 @@ describe("NewLoanPage", () => {
     expect(stockRows?.find((stockRow) => stockRow.itemId === 2)?.qtyAvailable).toBe(2);
   });
 
-  it("shows a server availability conflict on its row and refetches stock", async () => {
+  it("shows a server availability conflict once on its row and refetches stock", async () => {
     const { user } = renderNewLoanPage();
     await pickWorker(user, "Wade", "Wade Worker");
     setDueDate(getShiftedIsoDate(3));
@@ -215,9 +217,55 @@ describe("NewLoanPage", () => {
 
     await user.click(getSubmitButton());
 
-    const drillRow = getLineRow("Cordless Drill");
-    expect(await within(drillRow).findByText("Niewystarczająca dostępność: Cordless Drill (dostępne: 0)")).toBeInTheDocument();
     await waitFor(() => expect(within(getLineRow("Cordless Drill")).getByText("dostępne: 0")).toBeInTheDocument());
+    const drillRow = getLineRow("Cordless Drill");
+    expect(within(drillRow).getByText("Przekracza dostępną ilość (0)")).toBeInTheDocument();
+    expect(drillRow).not.toHaveTextContent("Niewystarczająca");
     expect(getLineRow("Work Gloves")).not.toHaveTextContent("Niewystarczająca");
+  });
+
+  it("shows a Polish availability message on the conflict row instead of the server text", async () => {
+    server.use(
+      http.post("*/loans", () =>
+        HttpResponse.json({ status: 409, message: "Not enough stock for Cordless Drill", itemId: 2 }, { status: 409 }),
+      ),
+    );
+    const { user } = renderNewLoanPage();
+    await pickWorker(user, "Wade", "Wade Worker");
+    setDueDate(getShiftedIsoDate(3));
+    await addItem(user, "drill", "Cordless Drill");
+
+    await user.click(getSubmitButton());
+
+    expect(await within(getLineRow("Cordless Drill")).findByText("Niewystarczająca dostępność — dostępne: 3")).toBeInTheDocument();
+    expect(screen.queryByText(/Not enough stock/)).not.toBeInTheDocument();
+  });
+
+  it("shows the Polish form-level availability message when no row matches the conflict", async () => {
+    server.use(http.post("*/loans", () => HttpResponse.json({ status: 409, message: "Out of stock" }, { status: 409 })));
+    const { user } = renderNewLoanPage();
+    await pickWorker(user, "Wade", "Wade Worker");
+    setDueDate(getShiftedIsoDate(3));
+    await addItem(user, "drill", "Cordless Drill");
+
+    await user.click(getSubmitButton());
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Niewystarczająca dostępność przedmiotów");
+    expect(screen.queryByText(/Out of stock/)).not.toBeInTheDocument();
+  });
+
+  it("flags a line whose item vanished from stock and keeps submit disabled", async () => {
+    const { user, queryClient } = renderNewLoanPage();
+    await pickWorker(user, "Wade", "Wade Worker");
+    setDueDate(getShiftedIsoDate(3));
+    await addItem(user, "drill", "Cordless Drill");
+    db.items.splice(1, 1);
+
+    await queryClient.invalidateQueries({ queryKey: ["stock"] });
+
+    expect(await within(getLinesTable()).findByText("Przedmiot jest już niedostępny — usuń pozycję")).toBeInTheDocument();
+    expect(getSubmitButton()).toBeDisabled();
+    await user.click(within(getLinesTable()).getByRole("button", { name: /^Usuń/ }));
+    expect(screen.getByText("Brak pozycji")).toBeInTheDocument();
   });
 });

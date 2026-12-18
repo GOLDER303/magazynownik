@@ -2,7 +2,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeftRight, Check, Package, UserRound, type LucideIcon } from "lucide-react";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
-import { ApiError } from "../../api/client";
 import { describeError } from "../../api/errors";
 import { useAuth } from "../../auth/authContext";
 import { Button } from "../../ui/Button";
@@ -31,11 +30,6 @@ import {
 } from "./loanForm";
 import { getLoanNumber } from "./loanList";
 import { WorkerCard } from "./WorkerCard";
-
-type SubmitConflict = {
-  itemId: number;
-  message: string;
-};
 
 const DUE_DATE_HINT = "Termin nie może być wcześniejszy niż dziś";
 const AVAILABILITY_MESSAGE = "Niewystarczająca dostępność przedmiotów";
@@ -126,7 +120,7 @@ export function NewLoanPage() {
   const [itemSearch, setItemSearch] = useState("");
   const [lines, setLines] = useState<LoanFormLine[]>([]);
   const [remarks, setRemarks] = useState("");
-  const [submitConflict, setSubmitConflict] = useState<SubmitConflict | null>(null);
+  const [conflictItemId, setConflictItemId] = useState<number | null>(null);
   const [submitError, setSubmitError] = useState("");
 
   const todayIsoDate = getLocalIsoDate(new Date());
@@ -139,7 +133,7 @@ export function NewLoanPage() {
     lines.length > 0 &&
     lines.every((line) => {
       const stockRow = stockRows.find((storedRow) => storedRow.itemId === line.itemId);
-      return stockRow !== undefined && getLineQtyError(line.qtyText, stockRow) === undefined;
+      return stockRow?.isActive === true && getLineQtyError(line.qtyText, stockRow) === undefined;
     });
   const isHeaderValid = borrower !== undefined && dueDate !== "" && getDueDateError(dueDate, todayIsoDate) === undefined;
   const canSubmit = isHeaderValid && areLinesValid && !createLoanMutation.isPending;
@@ -178,7 +172,7 @@ export function NewLoanPage() {
   // Replaces the lines and clears errors of the previous submit.
   function updateLines(nextLines: LoanFormLine[]) {
     setLines(nextLines);
-    setSubmitConflict(null);
+    setConflictItemId(null);
     setSubmitError("");
   }
 
@@ -203,7 +197,7 @@ export function NewLoanPage() {
   // Sends the loan and opens its detail, or maps an availability conflict to its line.
   function submitLoan() {
     if (!borrower || !canSubmit) return;
-    setSubmitConflict(null);
+    setConflictItemId(null);
     setSubmitError("");
     createLoanMutation.mutate(
       {
@@ -218,10 +212,9 @@ export function NewLoanPage() {
           navigate(`/loans/${createdLoan.id}`);
         },
         onError: (error) => {
-          const conflictItemId = getConflictItemId(error, lines, stockRows);
-          const errorMessage = describeError(error, { 409: error instanceof ApiError && error.message ? undefined : AVAILABILITY_MESSAGE });
-          if (conflictItemId !== undefined) setSubmitConflict({ itemId: conflictItemId, message: errorMessage });
-          else setSubmitError(errorMessage);
+          const matchedItemId = getConflictItemId(error, lines, stockRows);
+          if (matchedItemId !== undefined) setConflictItemId(matchedItemId);
+          else setSubmitError(describeError(error, { 409: AVAILABILITY_MESSAGE }));
           void queryClient.invalidateQueries({ queryKey: ["stock"] });
           void queryClient.invalidateQueries({ queryKey: ["lowStock"] });
         },
@@ -281,7 +274,7 @@ export function NewLoanPage() {
               <LoanLinesTable
                 lines={lines}
                 stockRows={stockRows}
-                conflict={submitConflict}
+                conflictItemId={conflictItemId}
                 qtyInputRefs={qtyInputRefs}
                 onQtyChange={(itemId, qtyText) =>
                   updateLines(lines.map((line) => (line.itemId === itemId ? { ...line, qtyText } : line)))
