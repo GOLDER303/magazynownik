@@ -68,4 +68,12 @@ describe("Sidebar", () => {
     expect(screen.queryByText("Sesja wygasła, zaloguj się ponownie")).not.toBeInTheDocument();
     expect(sessionStorage.getItem("magazynownik.token")).toBeNull();
   });
+
+  it("shows the low stock count next to stock alerts", async () => {
+    renderWithProviders(<AppRoutes />, { route: "/warehouse/dashboard", as: "warehouseman" });
+    const sidebar = await findSidebar();
+
+    const alertsLink = within(sidebar).getByRole("link", { name: /Alerty stanów/ });
+    expect(await within(alertsLink).findByLabelText("Liczba alertów: 2")).toHaveTextContent("2");
+  });
 });

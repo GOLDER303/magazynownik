@@ -11,10 +11,14 @@ import {
 } from "lucide-react";
 import type { Role } from "../auth/roles";
 
+// Counter shown next to a nav item, fed by its own query.
+export type NavBadgeKind = "lowStock";
+
 export type NavItem = {
   label: string;
   path: string;
   search?: string;
+  badge?: NavBadgeKind;
 };
 
 export type NavGroup = {
@@ -44,7 +48,7 @@ export const NAVIGATION: Record<Role, RoleNavigation> = {
         icon: LayoutGrid,
         items: [
           { label: "Przegląd dnia", path: "/warehouse/dashboard" },
-          { label: "Alerty stanów", path: "/warehouse/alerts" },
+          { label: "Alerty stanów", path: "/warehouse/alerts", badge: "lowStock" },
         ],
       },
       {

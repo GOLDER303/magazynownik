@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router";
 import logoUrl from "../assets/logo.svg";
 import { useAuth } from "../auth/authContext";
 import { ROLE_LABELS } from "../auth/roles";
+import { NavBadge } from "./NavBadge";
 import { getActiveNavItem, NAVIGATION } from "./navigation";
 
 // First letters of the first and last name.
@@ -43,11 +44,12 @@ export function Sidebar() {
                     <Link
                       to={{ pathname: item.path, search: item.search ?? "" }}
                       aria-current={isActive ? "page" : undefined}
-                      className={`block rounded-md px-2.5 py-1.5 text-[13px] transition-colors ${
+                      className={`flex items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-[13px] transition-colors ${
                         isActive ? "bg-accent/15 font-semibold text-accent-soft" : "hover:bg-white/5 hover:text-white"
                       }`}
                     >
                       {item.label}
+                      {item.badge && <NavBadge badgeKind={item.badge} />}
                     </Link>
                   </li>
                 );
