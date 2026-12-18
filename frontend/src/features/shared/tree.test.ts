@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildTreeRows, getIndentedLabel, getParentOptionRows } from "./tree";
+import { buildTreeRows, getIndentedLabel, getParentOptionRows, getSubtreeIds } from "./tree";
 
 type Node = { id: number; parentId: number | null; name: string };
 
@@ -50,5 +50,21 @@ describe("getIndentedLabel", () => {
 
   it("prefixes non-collapsing spaces per depth level", () => {
     expect(getIndentedLabel("Wiertarki", 2)).toBe("\u00a0\u00a0\u00a0\u00a0Wiertarki");
+  });
+});
+
+describe("getSubtreeIds", () => {
+  it("returns the record and all its descendants", () => {
+    expect([...getSubtreeIds(NODES, 1)].sort()).toEqual([1, 2, 3, 5]);
+    expect([...getSubtreeIds(NODES, 3)]).toEqual([3]);
+  });
+
+  it("survives a cycle", () => {
+    const cyclicNodes = [
+      { id: 1, parentId: 2 },
+      { id: 2, parentId: 1 },
+    ];
+
+    expect([...getSubtreeIds(cyclicNodes, 1)].sort()).toEqual([1, 2]);
   });
 });

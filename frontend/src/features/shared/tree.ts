@@ -57,3 +57,18 @@ export function getParentOptionRows<TRecord extends TreeRecord>(
 export function getIndentedLabel(name: string, depth: number): string {
   return `${"\u00a0\u00a0".repeat(depth)}${name}`;
 }
+
+// Ids of the record and every record below it.
+export function getSubtreeIds<TRecord extends TreeRecord>(records: TRecord[], rootId: number): Set<number> {
+  const subtreeIds = new Set([rootId]);
+  const pendingIds = [rootId];
+  while (pendingIds.length > 0) {
+    const parentId = pendingIds.pop();
+    for (const record of records) {
+      if (record.parentId !== parentId || subtreeIds.has(record.id)) continue;
+      subtreeIds.add(record.id);
+      pendingIds.push(record.id);
+    }
+  }
+  return subtreeIds;
+}
