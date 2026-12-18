@@ -311,7 +311,7 @@ In `missing` mode items and stock are mocked while models, categories, units and
 
 ## Loans (missing)
 
-Backed by tables `loans`, `loan_lines`, `loan_returns` (V6–V7) and the availability function `fn_get_item_available_qty`. Warehouseman only for now (`403` for other roles); the worker gets his own loans from `GET /me/loans` (phase 7).
+Backed by tables `loans`, `loan_lines`, `loan_returns` (V6), the availability function `fn_get_item_available_qty` (V7) and `v_overdue_loans` (V8). Warehouseman only for now (`403` for other roles); the worker gets his own loans from `GET /me/loans` (phase 7).
 
 ### `LoanSummary`
 
