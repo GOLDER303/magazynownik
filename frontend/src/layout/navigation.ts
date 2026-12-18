@@ -12,7 +12,7 @@ import {
 import type { Role } from "../auth/roles";
 
 // Counter shown next to a nav item, fed by its own query.
-export type NavBadgeKind = "lowStock";
+export type NavBadgeKind = "lowStock" | "activeLoans";
 
 export type NavItem = {
   label: string;
@@ -66,7 +66,7 @@ export const NAVIGATION: Record<Role, RoleNavigation> = {
         icon: ArrowLeftRight,
         items: [
           { label: "Nowe wypożyczenie", path: "/loans/new" },
-          { label: "Aktywne wypożyczenia", path: "/loans/active" },
+          { label: "Aktywne wypożyczenia", path: "/loans/active", badge: "activeLoans" },
           { label: "Rejestracja zwrotu", path: "/loans/return" },
           { label: "Przeterminowane", path: "/loans/overdue" },
         ],
