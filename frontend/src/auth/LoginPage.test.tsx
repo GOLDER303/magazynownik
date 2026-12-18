@@ -49,11 +49,12 @@ describe("LoginPage", () => {
 
   it("disables the submit button while logging in", async () => {
     let releaseLogin: () => void = () => {};
+    const loginGate = new Promise<void>((resolve) => {
+      releaseLogin = resolve;
+    });
     server.use(
       http.post(getApiUrl("/auth/login"), async () => {
-        await new Promise<void>((resolve) => {
-          releaseLogin = resolve;
-        });
+        await loginGate;
         return new HttpResponse(null, { status: 401 });
       }),
     );
