@@ -1,5 +1,17 @@
 import type { Role } from "../auth/roles";
-import { createSeedAddresses, createSeedCities, createSeedCountries, createSeedLoans, createSeedUsers } from "./seed";
+import {
+  createSeedAddresses,
+  createSeedCategories,
+  createSeedCities,
+  createSeedCountries,
+  createSeedItemModels,
+  createSeedLoans,
+  createSeedSectionTypeParents,
+  createSeedSectionTypes,
+  createSeedSections,
+  createSeedUnits,
+  createSeedUsers,
+} from "./seed";
 
 export type MockCountry = {
   id: number;
@@ -47,16 +59,79 @@ export type MockLoan = {
   remarks: string | null;
 };
 
+export type MockUnit = {
+  id: number;
+  symbol: string;
+  name: string;
+  allowsFraction: boolean;
+  isActive: boolean;
+};
+
+export type MockCategory = {
+  id: number;
+  parentId: number | null;
+  name: string;
+  isActive: boolean;
+};
+
+export type MockSectionType = {
+  id: number;
+  code: string;
+  name: string;
+  canBeRoot: boolean;
+  isActive: boolean;
+};
+
+// Allowed nesting: a section of the child type may sit in a section of the parent type.
+export type MockSectionTypeParent = {
+  childTypeId: number;
+  parentTypeId: number;
+};
+
+export type MockSection = {
+  id: number;
+  parentId: number | null;
+  name: string;
+  sectionTypeId: number;
+  isActive: boolean;
+};
+
+export type MockItemModel = {
+  id: number;
+  categoryId: number;
+  name: string;
+  shortName: string;
+  kind: "serializable" | "returnable" | "consumable";
+  unitId: number;
+  minQuantity: number | null;
+  description: string | null;
+  isActive: boolean;
+};
+
 type MockDb = {
   countries: MockCountry[];
   cities: MockCity[];
   addresses: MockAddress[];
   users: MockUser[];
   loans: MockLoan[];
+  units: MockUnit[];
+  categories: MockCategory[];
+  sectionTypes: MockSectionType[];
+  sectionTypeParents: MockSectionTypeParent[];
+  sections: MockSection[];
+  itemModels: MockItemModel[];
 };
 
 // In-memory store shared by all mock handlers.
-export const db: MockDb = { countries: [], cities: [], addresses: [], users: [], loans: [] };
+export const db: MockDb = { countries: [], cities: [], addresses: [], users: [],
+  loans: [],
+  units: [],
+  categories: [],
+  sectionTypes: [],
+  sectionTypeParents: [],
+  sections: [],
+  itemModels: [],
+};
 
 // Restores the store to the seed data.
 export function resetDb(): void {
@@ -65,6 +140,12 @@ export function resetDb(): void {
   db.addresses = createSeedAddresses();
   db.users = createSeedUsers();
   db.loans = createSeedLoans();
+  db.units = createSeedUnits();
+  db.categories = createSeedCategories();
+  db.sectionTypes = createSeedSectionTypes();
+  db.sectionTypeParents = createSeedSectionTypeParents();
+  db.sections = createSeedSections();
+  db.itemModels = createSeedItemModels();
 }
 
 export function findUserByLogin(login: string): MockUser | undefined {

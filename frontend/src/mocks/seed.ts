@@ -1,4 +1,16 @@
-import type { MockAddress, MockCity, MockCountry, MockLoan, MockUser } from "./db";
+import type {
+  MockAddress,
+  MockCategory,
+  MockCity,
+  MockCountry,
+  MockItemModel,
+  MockLoan,
+  MockSection,
+  MockSectionType,
+  MockSectionTypeParent,
+  MockUnit,
+  MockUser,
+} from "./db";
 
 // Password accepted for every seed user in mock login.
 export const DEV_PASSWORD = "password";
@@ -97,6 +109,89 @@ export function createSeedLoans(): MockLoan[] {
       settledAt: null,
       status: "open",
       remarks: "Laptop loan",
+    },
+  ];
+}
+
+// Units mirroring the V11 seed migration.
+export function createSeedUnits(): MockUnit[] {
+  return [
+    { id: 1, symbol: "pcs", name: "Pieces", allowsFraction: false, isActive: true },
+    { id: 2, symbol: "kg", name: "Kilogram", allowsFraction: true, isActive: true },
+    { id: 3, symbol: "box", name: "Box", allowsFraction: false, isActive: true },
+  ];
+}
+
+// Categories mirroring the V11 seed migration.
+export function createSeedCategories(): MockCategory[] {
+  return [
+    { id: 1, parentId: null, name: "Electronics", isActive: true },
+    { id: 2, parentId: null, name: "Tools", isActive: true },
+    { id: 3, parentId: null, name: "Safety Supplies", isActive: true },
+  ];
+}
+
+// Section types mirroring the V11 seed migration.
+export function createSeedSectionTypes(): MockSectionType[] {
+  return [
+    { id: 1, code: "warehouse", name: "Warehouse", canBeRoot: true, isActive: true },
+    { id: 2, code: "room", name: "Room", canBeRoot: false, isActive: true },
+    { id: 3, code: "shelf", name: "Shelf", canBeRoot: false, isActive: true },
+  ];
+}
+
+// Allowed section type nesting mirroring the V11 seed migration.
+export function createSeedSectionTypeParents(): MockSectionTypeParent[] {
+  return [
+    { childTypeId: 2, parentTypeId: 1 },
+    { childTypeId: 3, parentTypeId: 2 },
+  ];
+}
+
+// Sections mirroring the V11 seed migration.
+export function createSeedSections(): MockSection[] {
+  return [
+    { id: 1, parentId: null, name: "Main Warehouse", sectionTypeId: 1, isActive: true },
+    { id: 2, parentId: 1, name: "Room A", sectionTypeId: 2, isActive: true },
+    { id: 3, parentId: 2, name: "Shelf A1", sectionTypeId: 3, isActive: true },
+  ];
+}
+
+// Item models mirroring the V11 seed migration.
+export function createSeedItemModels(): MockItemModel[] {
+  return [
+    {
+      id: 1,
+      categoryId: 1,
+      name: "Laptop",
+      shortName: "LAPTOP",
+      kind: "serializable",
+      unitId: 1,
+      minQuantity: 2,
+      description: "Portable workstation",
+      isActive: true,
+    },
+    {
+      id: 2,
+      categoryId: 2,
+      name: "Cordless Drill",
+      shortName: "DRILL",
+      kind: "returnable",
+      unitId: 1,
+      minQuantity: 1,
+      description: "Rechargeable power drill",
+      isActive: true,
+    },
+    {
+      id: 3,
+      categoryId: 3,
+      name: "Work Gloves",
+      shortName: "GLOVES",
+      kind: "consumable",
+      unitId: 3,
+      minQuantity: 5,
+      description: "Protective work gloves",
+      isActive: true,
     },
   ];
 }
