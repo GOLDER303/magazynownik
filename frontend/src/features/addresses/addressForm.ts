@@ -54,6 +54,22 @@ export function toAddressRequest(addressValues: AddressFormValues): AddressReque
   };
 }
 
+// Address fields that differ from the stored address; a cleared optional field is sent as an empty string.
+export function toAddressUpdateRequest(addressValues: AddressFormValues, storedAddress: AddressResponse): Partial<AddressRequest> {
+  const storedValues = getAddressFormValues(storedAddress);
+  const changedFields: Partial<AddressRequest> = {};
+  if (addressValues.cityId !== storedValues.cityId) changedFields.cityId = Number(addressValues.cityId);
+  if (addressValues.postalCode.trim() !== storedValues.postalCode) changedFields.postalCode = addressValues.postalCode.trim();
+  if (addressValues.street.trim() !== storedValues.street) changedFields.street = addressValues.street.trim();
+  if (addressValues.buildingNumber.trim() !== storedValues.buildingNumber) {
+    changedFields.buildingNumber = addressValues.buildingNumber.trim();
+  }
+  if (addressValues.apartmentNumber.trim() !== storedValues.apartmentNumber) {
+    changedFields.apartmentNumber = addressValues.apartmentNumber.trim();
+  }
+  return changedFields;
+}
+
 // Street, building and apartment number in one line, e.g. for a table cell.
 export function formatStreetLine(address: Pick<AddressResponse, "street" | "buildingNumber" | "apartmentNumber">): string {
   const buildingLine = address.apartmentNumber ? `${address.buildingNumber}/${address.apartmentNumber}` : address.buildingNumber;

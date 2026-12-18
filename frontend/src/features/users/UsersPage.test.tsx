@@ -195,8 +195,40 @@ describe("UsersPage edit", () => {
 
     expect(await findUserRow("worker")).toHaveTextContent("Wojciech Worker");
     expect(patchBodies).toHaveLength(1);
-    expect(patchBodies[0]).toMatchObject({ firstName: "Wojciech", address: { cityId: 3, postalCode: "10115" } });
-    expect(patchBodies[0]).not.toHaveProperty("password");
+    expect(patchBodies[0]).toEqual({ firstName: "Wojciech" });
+  });
+
+  it("sends only changed fields and clears an emptied second name", async () => {
+    db.users[2].secondName = "Jan";
+    const patchBodies = capturePatchBodies();
+    const { user } = renderUsersPage();
+    const workerRow = await findUserRow("worker");
+
+    await user.click(within(workerRow).getByRole("button", { name: "Edytuj" }));
+    const panel = screen.getByRole("region", { name: "Edycja użytkownika" });
+    await user.clear(within(panel).getByLabelText("Drugie imię"));
+    await user.click(within(panel).getByRole("button", { name: "Zapisz konto" }));
+
+    expect(await screen.findByText("Zapisano zmiany konta worker")).toBeInTheDocument();
+    expect(patchBodies[0]).toEqual({ secondName: "" });
+    expect(db.users[2].secondName).toBeNull();
+  });
+
+  it("keeps an account deactivated from the list while its panel is open", async () => {
+    const { user } = renderUsersPage();
+    const workerRow = await findUserRow("worker");
+
+    await user.click(within(workerRow).getByRole("button", { name: "Edytuj" }));
+    await user.click(within(workerRow).getByRole("button", { name: "Dezaktywuj" }));
+    expect(await within(workerRow).findByText("Nieaktywne")).toBeInTheDocument();
+    const panel = screen.getByRole("region", { name: "Edycja użytkownika" });
+    await user.clear(within(panel).getByLabelText("Imię"));
+    await user.type(within(panel).getByLabelText("Imię"), "Wojciech");
+    await user.click(within(panel).getByRole("button", { name: "Zapisz konto" }));
+
+    expect(await screen.findByText("Zapisano zmiany konta worker")).toBeInTheDocument();
+    expect(within(await findUserRow("worker")).getByText("Nieaktywne")).toBeInTheDocument();
+    expect(db.users[2].isActive).toBe(false);
   });
 
   it("sends the new password when the admin fills it", async () => {
@@ -244,6 +276,16 @@ describe("UsersPage activation and delete", () => {
 
     const panel = screen.getByRole("region", { name: "Edycja użytkownika" });
     expect(within(panel).getByRole("checkbox", { name: "Konto aktywne" })).toBeDisabled();
+  });
+
+  it("locks the role select when the admin edits their own account", async () => {
+    const { user } = renderUsersPage();
+    const adminRow = await findUserRow("admin");
+
+    await user.click(within(adminRow).getByRole("button", { name: "Edytuj" }));
+
+    const panel = screen.getByRole("region", { name: "Edycja użytkownika" });
+    expect(within(panel).getByLabelText("Rola")).toBeDisabled();
   });
 
   it("suggests deactivation when a user with loans cannot be deleted", async () => {

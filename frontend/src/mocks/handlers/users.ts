@@ -132,6 +132,9 @@ export const userHandlers = [
     if (storedUser.id === requestUser.id && patchFields.isActive === false) {
       return createErrorResponse(409, "Conflict", "Cannot deactivate own account");
     }
+    if (storedUser.id === requestUser.id && patchFields.role !== undefined && patchFields.role !== storedUser.role) {
+      return createErrorResponse(409, "Conflict", "Cannot change own role");
+    }
     const userFields = buildUserFields({ ...storedUser, ...patchFields }, storedUser.id);
     if (userFields instanceof Response) return userFields;
 

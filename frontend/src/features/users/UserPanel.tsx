@@ -62,7 +62,7 @@ export function UserPanel({ editedUser, isOwnAccount, onClose }: UserPanelProps)
     const userLogin = userValues.login.trim();
     try {
       if (editedUser) {
-        await updateMutation.mutateAsync({ id: editedUser.id, body: toUserUpdateRequest(userValues) });
+        await updateMutation.mutateAsync({ id: editedUser.id, body: toUserUpdateRequest(userValues, editedUser) });
         showToast(`Zapisano zmiany konta ${userLogin}`);
       } else {
         await createMutation.mutateAsync(toUserCreateRequest(userValues));
@@ -139,6 +139,7 @@ export function UserPanel({ editedUser, isOwnAccount, onClose }: UserPanelProps)
             isRequired
             value={userValues.role}
             onChange={(event) => setUserField("role", event.target.value as Role | "")}
+            disabled={isOwnAccount}
             error={userErrors.role}
           >
             <option value="">Wybierz rolę</option>

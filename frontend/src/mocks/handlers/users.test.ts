@@ -126,4 +126,10 @@ describe("mock users handlers", () => {
     await expect(apiFetch(`/users/${createdUser.id}`, { method: "DELETE" })).resolves.toBeUndefined();
     await expect(apiFetch(`/users/${createdUser.id}`)).rejects.toMatchObject({ status: 404 });
   });
+
+  it("rejects changing the own role with a conflict", async () => {
+    signInAs("admin");
+
+    await expect(apiFetch("/users/1", { method: "PATCH", body: { role: "worker" } })).rejects.toMatchObject({ status: 409 });
+  });
 });

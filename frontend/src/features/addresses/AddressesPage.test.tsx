@@ -203,6 +203,19 @@ describe("AddressesPage addresses tab", () => {
     expect(await findRow("Wybrzeże Wyspiańskiego 27")).toHaveTextContent("50-370");
   });
 
+  it("clears the apartment number of an edited address", async () => {
+    const { user } = renderAddressesPage("addresses");
+    const addressRow = await findRow("Rynek 1/2");
+
+    await user.click(within(addressRow).getByRole("button", { name: "Edytuj" }));
+    const panel = screen.getByRole("region", { name: "Edycja adresu" });
+    await user.clear(within(panel).getByLabelText("Nr lokalu"));
+    await user.click(within(panel).getByRole("button", { name: "Zapisz" }));
+
+    expect(await findRow("Rynek 1")).toBeInTheDocument();
+    expect(screen.queryByRole("cell", { name: "Rynek 1/2" })).not.toBeInTheDocument();
+  });
+
   it("explains why an address used by a user cannot be deleted", async () => {
     const { user } = renderAddressesPage("addresses");
     const addressRow = await findRow("Rynek 1/2");

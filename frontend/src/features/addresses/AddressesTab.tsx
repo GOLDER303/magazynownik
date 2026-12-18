@@ -13,6 +13,7 @@ import {
   formatStreetLine,
   getAddressFormValues,
   toAddressRequest,
+  toAddressUpdateRequest,
   validateAddressValues,
   type AddressFieldErrors,
 } from "./addressForm";
@@ -118,13 +119,12 @@ function AddressPanel({ editedAddress, onClose }: AddressPanelProps) {
     setFieldErrors(nextFieldErrors);
     if (Object.keys(nextFieldErrors).length > 0) return;
 
-    const addressBody = toAddressRequest(addressValues);
     try {
       if (editedAddress) {
-        await updateMutation.mutateAsync({ id: editedAddress.id, body: addressBody });
+        await updateMutation.mutateAsync({ id: editedAddress.id, body: toAddressUpdateRequest(addressValues, editedAddress) });
         showToast("Zapisano adres");
       } else {
-        await createMutation.mutateAsync(addressBody);
+        await createMutation.mutateAsync(toAddressRequest(addressValues));
         showToast("Dodano adres");
       }
       onClose();

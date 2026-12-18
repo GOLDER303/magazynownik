@@ -2,6 +2,7 @@ import type { Role } from "../../auth/roles";
 import {
   getAddressFormValues,
   toAddressRequest,
+  toAddressUpdateRequest,
   validateAddressValues,
   type AddressFieldErrors,
   type AddressFormValues,
@@ -70,8 +71,19 @@ export function toUserCreateRequest(userValues: UserFormValues): UserCreateReque
   return { ...getUserRequestFields(userValues), password: userValues.password };
 }
 
-// Update request body; the password is sent only when the admin typed a new one.
-export function toUserUpdateRequest(userValues: UserFormValues): UserUpdateRequest {
-  const userRequestFields = getUserRequestFields(userValues);
-  return userValues.password ? { ...userRequestFields, password: userValues.password } : userRequestFields;
+// Update request body with only the fields changed against the stored user; a cleared optional field is sent as an empty string.
+export function toUserUpdateRequest(userValues: UserFormValues, storedUser: UserResponse): UserUpdateRequest {
+  const storedValues = getUserFormValues(storedUser);
+  const changedFields: UserUpdateRequest = {};
+  if (userValues.login.trim() !== storedValues.login) changedFields.login = userValues.login.trim();
+  if (userValues.firstName.trim() !== storedValues.firstName) changedFields.firstName = userValues.firstName.trim();
+  if (userValues.secondName.trim() !== storedValues.secondName) changedFields.secondName = userValues.secondName.trim();
+  if (userValues.lastName.trim() !== storedValues.lastName) changedFields.lastName = userValues.lastName.trim();
+  if (userValues.contactNumber.trim() !== storedValues.contactNumber) changedFields.contactNumber = userValues.contactNumber.trim();
+  if (userValues.role !== storedValues.role) changedFields.role = userValues.role as Role;
+  if (userValues.isActive !== storedValues.isActive) changedFields.isActive = userValues.isActive;
+  if (userValues.password) changedFields.password = userValues.password;
+  const changedAddressFields = toAddressUpdateRequest(userValues.address, storedUser.address);
+  if (Object.keys(changedAddressFields).length > 0) changedFields.address = changedAddressFields;
+  return changedFields;
 }

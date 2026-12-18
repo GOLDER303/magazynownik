@@ -108,12 +108,14 @@ All parameters optional. `role` is `admin|warehouseman|worker`, `active` is `tru
 
 ### `PATCH /users/{id}` → `200 UserResponse`
 
-Every field of the create body is optional; `null` or a missing field means unchanged.
+Every field of the create body is optional; `null` or a missing field means unchanged. The UI sends only the fields that changed.
+
+- Request to the backend team: an empty string `""` on an optional string field (`secondName`, `contactNumber`, `address.street`, `address.apartmentNumber`) clears it (stored as `null`). The UI sends `""` when the admin empties such a field; the same applies to `PATCH /addresses/{id}`.
 
 - `password` present → admin password reset. The UI sends it only when "Nowe hasło" is filled.
 - `address` may be partial; it updates the user's own address row.
 - `isActive: false` deactivates the account; a deactivated user cannot log in (`401`) and existing tokens stop working.
-- `409` login taken; `409` when the caller deactivates their own account.
+- `409` login taken; `409` when the caller deactivates their own account or changes their own role.
 
 ### `DELETE /users/{id}` → `204`
 

@@ -109,7 +109,7 @@ export function UsersPage() {
     },
   ];
 
-  const editedUser = editingState.editedRecord;
+  const editedUser = allUsers.find((user) => user.id === editingState.editedRecord?.id) ?? editingState.editedRecord;
 
   return (
     <>
@@ -186,7 +186,7 @@ export function UsersPage() {
         </div>
         {editingState.panelState && (
           <UserPanel
-            key={editedUser?.id ?? "new"}
+            key={editedUser ? JSON.stringify(editedUser) : "new"}
             editedUser={editedUser}
             isOwnAccount={editedUser !== undefined && editedUser.id === signedInUser?.id}
             onClose={editingState.closePanel}
