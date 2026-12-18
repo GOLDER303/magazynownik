@@ -58,6 +58,13 @@ describe("validateItemValues", () => {
     expect(validateItemValues(createValues({ serialNumber: "" }), DRILL_RULES, true)).toEqual({});
   });
 
+  it("refuses an edited quantity below the quantity on loan", () => {
+    expect(validateItemValues(createValues({ quantity: "1" }), DRILL_RULES, false, 2).quantity).toBe(
+      "Ilość nie może być mniejsza niż wypożyczona (2)",
+    );
+    expect(validateItemValues(createValues({ quantity: "2" }), DRILL_RULES, false, 2)).toEqual({});
+  });
+
   it("rejects decimals in an integer unit and accepts them in a fractional one", () => {
     expect(validateItemValues(createValues({ quantity: "1,5" }), DRILL_RULES, true)).toEqual({
       quantity: "Jednostka pcs nie dopuszcza ułamków",

@@ -5,6 +5,7 @@ import type { ItemFieldErrors } from "./itemForm";
 export const DUPLICATE_SERIAL_MESSAGE = "Ten numer seryjny już istnieje dla tego modelu";
 export const DUPLICATE_STOCK_MESSAGE = "Ten model ma już stan w tej sekcji — edytuj istniejącą pozycję";
 export const VERSION_CONFLICT_MESSAGE = "Dane zmienione przez innego użytkownika — odśwież";
+export const QUANTITY_BELOW_LOAN_MESSAGE = "Ilość nie może być mniejsza niż wypożyczona";
 export const ON_LOAN_WITHDRAW_MESSAGE = "Nie można wycofać przedmiotu, który jest wypożyczony";
 
 type SavedItem = {
@@ -31,6 +32,7 @@ export function getItemSaveConflict(error: unknown, savedItem: SavedItem, stockR
   const stockConflict = { fieldErrors: {}, formMessage: DUPLICATE_STOCK_MESSAGE };
   const versionConflict = { fieldErrors: {}, formMessage: VERSION_CONFLICT_MESSAGE };
   if (/serial/i.test(error.message)) return serialConflict;
+  if (/loan|wypożycz/i.test(error.message)) return { fieldErrors: { quantity: QUANTITY_BELOW_LOAN_MESSAGE } };
   if (/section|stock/i.test(error.message)) return stockConflict;
   if (/modified|version/i.test(error.message)) return versionConflict;
 

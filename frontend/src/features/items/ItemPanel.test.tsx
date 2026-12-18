@@ -129,6 +129,34 @@ describe("ItemPanel edit", () => {
     expect(await within(editPanel).findByText("Dane zmienione przez innego użytkownika — odśwież")).toBeInTheDocument();
   });
 
+  it("refuses a quantity below the quantity on loan", async () => {
+    const { user, editPanel } = await openEditPanel("IT-0002");
+
+    const quantityInput = within(editPanel).getByLabelText("Ilość");
+    await user.clear(quantityInput);
+    await user.type(quantityInput, "0");
+    await user.click(within(editPanel).getByRole("button", { name: "Zapisz" }));
+
+    expect(await within(editPanel).findByText("Ilość nie może być mniejsza niż wypożyczona (1)")).toBeInTheDocument();
+    expect(db.items[1].quantity).toBe(4);
+  });
+
+  it("shows the server quantity-on-loan conflict under the quantity field", async () => {
+    server.use(
+      http.patch(getApiUrl("/items/:id"), () =>
+        HttpResponse.json({ status: 409, message: "Quantity is lower than the quantity on loan" }, { status: 409 }),
+      ),
+    );
+    const { user, editPanel } = await openEditPanel("IT-0002");
+
+    const quantityInput = within(editPanel).getByLabelText("Ilość");
+    await user.clear(quantityInput);
+    await user.type(quantityInput, "3");
+    await user.click(within(editPanel).getByRole("button", { name: "Zapisz" }));
+
+    expect(await within(editPanel).findByText("Ilość nie może być mniejsza niż wypożyczona")).toBeInTheDocument();
+  });
+
   it("withdraws a free item after confirmation and hides it", async () => {
     const { user, editPanel, catalogTable } = await openEditPanel("IT-0002");
     db.loans[0].status = "settled";

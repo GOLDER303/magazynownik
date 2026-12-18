@@ -143,6 +143,9 @@ export const itemHandlers: RequestHandler[] = [
     if (!isActive && storedItem.isActive && getOnLoanQty(db, storedItem) > 0) {
       return createErrorResponse(409, "Conflict", "Item is on loan");
     }
+    if (candidate.quantity < getOnLoanQty(db, storedItem)) {
+      return createErrorResponse(409, "Conflict", "Quantity is lower than the quantity on loan");
+    }
     Object.assign(storedItem, candidate, { isActive, version: storedItem.version + 1 });
     return HttpResponse.json(toItemResponse(storedItem));
   }),

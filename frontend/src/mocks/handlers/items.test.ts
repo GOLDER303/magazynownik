@@ -119,6 +119,14 @@ describe("mock items", () => {
     expect(withdrawnItem).toMatchObject({ isActive: false, version: 1 });
   });
 
+  it("refuses to lower the quantity below the quantity on loan", async () => {
+    await expect(apiFetch("/items/2", { method: "PATCH", body: { quantity: 0, version: 0 } })).rejects.toMatchObject({
+      status: 409,
+      message: expect.stringMatching(/loan/i),
+    });
+    expect(await apiFetch<ItemResponse>("/items/2", { method: "PATCH", body: { quantity: 1, version: 0 } })).toMatchObject({ quantity: 1 });
+  });
+
   it("refuses item writes for a worker", async () => {
     signInAs("worker");
 

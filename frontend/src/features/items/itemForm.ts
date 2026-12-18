@@ -51,7 +51,12 @@ function normalizeQuantityText(quantityText: string): string {
 }
 
 // Error of the quantity field, or undefined when it is valid.
-function getQuantityError(quantityText: string, modelRules: ItemModelRules, isNewItem: boolean): string | undefined {
+function getQuantityError(
+  quantityText: string,
+  modelRules: ItemModelRules,
+  isNewItem: boolean,
+  qtyOnLoan: number,
+): string | undefined {
   const normalizedText = normalizeQuantityText(quantityText);
   if (!normalizedText) return "Podaj ilość";
   if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(normalizedText)) return "Ilość musi być liczbą";
@@ -61,14 +66,16 @@ function getQuantityError(quantityText: string, modelRules: ItemModelRules, isNe
   if (/^\d{10,}/.test(normalizedText)) return "Ilość: maksymalnie 9 cyfr przed przecinkiem";
   if (!modelRules.allowsFraction && !Number.isInteger(quantity)) return `Jednostka ${modelRules.unitSymbol} nie dopuszcza ułamków`;
   if (/\.\d{4,}$/.test(normalizedText)) return "Ilość: maksymalnie 3 miejsca po przecinku";
+  if (!isNewItem && quantity < qtyOnLoan) return `Ilość nie może być mniejsza niż wypożyczona (${formatQuantity(qtyOnLoan)})`;
   return undefined;
 }
 
-// Field errors of an item form; model rules are undefined until a model is chosen.
+// Field errors of an item form; model rules are undefined until a model is chosen, qtyOnLoan only matters when editing.
 export function validateItemValues(
   itemValues: ItemFormValues,
   modelRules: ItemModelRules | undefined,
   isNewItem: boolean,
+  qtyOnLoan = 0,
 ): ItemFieldErrors {
   const fieldErrors: ItemFieldErrors = {};
   if (!itemValues.itemModelId) fieldErrors.itemModelId = "Wybierz model";
@@ -76,7 +83,7 @@ export function validateItemValues(
   if (!modelRules) return fieldErrors;
   const formRules = getItemFormRules(modelRules.kind);
   if (formRules.isSerialRequired && !itemValues.serialNumber.trim()) fieldErrors.serialNumber = "Podaj numer seryjny";
-  const quantityError = formRules.isQuantityLocked ? undefined : getQuantityError(itemValues.quantity, modelRules, isNewItem);
+  const quantityError = formRules.isQuantityLocked ? undefined : getQuantityError(itemValues.quantity, modelRules, isNewItem, qtyOnLoan);
   if (quantityError) fieldErrors.quantity = quantityError;
   return fieldErrors;
 }

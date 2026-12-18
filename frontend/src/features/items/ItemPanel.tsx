@@ -114,7 +114,7 @@ function ItemForm({ storedItem, editedStockRow, stockRows, onClose }: ItemFormPr
   // Validates and saves the item, then closes the panel.
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const nextFieldErrors = validateItemValues(itemValues, modelRules, !storedItem);
+    const nextFieldErrors = validateItemValues(itemValues, modelRules, !storedItem, editedStockRow?.qtyOnLoan);
     setFieldErrors(nextFieldErrors);
     setConflictMessage(undefined);
     setIsConflictShown(false);

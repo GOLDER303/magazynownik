@@ -243,6 +243,7 @@ All filters optional. `404` when the id is missing. The edit panel loads `GET /i
 - `409` when `version` differs from the stored one; message should mention `modified` or `version` (e.g. `Item was modified by another user`). UI: `Dane zmienione przez innego użytkownika — odśwież`.
 - Same `400`/`409` rules as `POST`.
 - Withdraw = `{ isActive: false, version }`. `409` while the item has outstanding quantity in an `open` or `partially_returned` loan; message should mention `loan` (e.g. `Item is on loan`). UI: `Nie można wycofać przedmiotu, który jest wypożyczony`.
+- `409` when `quantity` would drop below the quantity currently on loan (that would make availability negative); message should mention `loan` (e.g. `Quantity is lower than the quantity on loan`). The backend must enforce this. The UI also blocks it in the form: `Ilość nie może być mniejsza niż wypożyczona (N)`.
 - Each successful update increments `version`.
 
 When a `409` message is empty the UI guesses the cause from the stock it already holds (duplicate serial / duplicate section row / on loan), otherwise it shows the version message. Please keep the keywords above in the messages.
