@@ -70,11 +70,12 @@ export function getDueDateError(dueDate: string, todayIsoDate: string): string |
   return undefined;
 }
 
-// Item named by a 409 availability error, by its id in the body or its model name in the message.
+// Item named by a 409 availability error, by its id in the body or its only line with a model name in the message.
 export function getConflictItemId(error: unknown, lines: LoanFormLine[], stockRows: StockRow[]): number | undefined {
   if (!(error instanceof ApiError) || error.status !== 409) return undefined;
   const bodyItemId = (error.body as { itemId?: unknown } | undefined)?.itemId;
   if (typeof bodyItemId === "number" && lines.some((line) => line.itemId === bodyItemId)) return bodyItemId;
   const lineStockRows = lines.flatMap((line) => stockRows.filter((stockRow) => stockRow.itemId === line.itemId));
-  return lineStockRows.find((stockRow) => stockRow.modelName && error.message.includes(stockRow.modelName))?.itemId;
+  const namedStockRows = lineStockRows.filter((stockRow) => stockRow.modelName && error.message.includes(stockRow.modelName));
+  return namedStockRows.length === 1 ? namedStockRows[0].itemId : undefined;
 }

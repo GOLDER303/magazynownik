@@ -101,4 +101,16 @@ describe("loanForm", () => {
     expect(getConflictItemId(unknownConflict, lines, stockRows)).toBeUndefined();
     expect(getConflictItemId(new ApiError(400, "Cordless Drill", {}), lines, stockRows)).toBeUndefined();
   });
+
+  it("returns no row for a model-name conflict when several lines share the model", () => {
+    const lines: LoanFormLine[] = [
+      { itemId: 2, qtyText: "1" },
+      { itemId: 5, qtyText: "1" },
+    ];
+    const secondDrillRow = createStockRow({ itemId: 5, serialNumber: "D-2" });
+    const nameConflict = new ApiError(409, "Niewystarczająca dostępność: Cordless Drill (dostępne: 1)", {});
+
+    expect(getConflictItemId(nameConflict, lines, [drillRow, secondDrillRow])).toBeUndefined();
+    expect(getConflictItemId(new ApiError(409, "x", { itemId: 5 }), lines, [drillRow, secondDrillRow])).toBe(5);
+  });
 });
