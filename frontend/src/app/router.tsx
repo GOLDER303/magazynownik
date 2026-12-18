@@ -12,6 +12,7 @@ import { AddressesPage } from "../features/addresses/AddressesPage";
 import { SectionsPage } from "../features/sections/SectionsPage";
 import { AlertsPage } from "../features/stock/AlertsPage";
 import { CatalogPage } from "../features/stock/CatalogPage";
+import { ActiveLoansPage } from "../features/loans/ActiveLoansPage";
 import { LoanDetailPage } from "../features/loans/LoanDetailPage";
 import { NewLoanPage } from "../features/loans/NewLoanPage";
 import { UsersPage } from "../features/users/UsersPage";
@@ -28,6 +29,7 @@ const PAGE_ELEMENTS: Record<string, ReactElement> = {
   "/warehouse/catalog": <CatalogPage />,
   "/warehouse/alerts": <AlertsPage />,
   "/loans/new": <NewLoanPage />,
+  "/loans/active": <ActiveLoansPage />,
   "/loans/:loanId": <LoanDetailPage />,
 };
 
