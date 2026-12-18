@@ -1,8 +1,11 @@
+import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { describeError } from "../api/errors";
 import logoUrl from "../assets/logo.svg";
 import { Button } from "../ui/Button";
 import { Checkbox } from "../ui/Checkbox";
 import { TextField } from "../ui/TextField";
+import { useAuth, type LoginCredentials } from "./authContext";
 import { ROLE_LABELS } from "./roles";
 
 type LoginFieldErrors = {
@@ -15,6 +18,10 @@ export function LoginPage() {
   const [passwordValue, setPasswordValue] = useState("");
   const [isRemembered, setIsRemembered] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<LoginFieldErrors>({});
+  const { login } = useAuth();
+  const loginMutation = useMutation({
+    mutationFn: (credentials: LoginCredentials) => login(credentials),
+  });
 
   // Validates the form before any request is sent.
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -24,6 +31,8 @@ export function LoginPage() {
       password: passwordValue ? undefined : "Podaj hasło",
     };
     setFieldErrors(nextFieldErrors);
+    if (nextFieldErrors.login || nextFieldErrors.password) return;
+    loginMutation.mutate({ login: loginValue.trim(), password: passwordValue, isRemembered });
   }
 
   return (
@@ -61,7 +70,12 @@ export function LoginPage() {
               checked={isRemembered}
               onChange={(event) => setIsRemembered(event.target.checked)}
             />
-            <Button type="submit" className="mt-2 h-10 w-full">
+            {loginMutation.error && (
+              <p role="alert" className="text-sm text-danger">
+                {describeError(loginMutation.error, { 401: "Nieprawidłowy login lub hasło" })}
+              </p>
+            )}
+            <Button type="submit" className="mt-2 h-10 w-full" disabled={loginMutation.isPending}>
               Zaloguj się
             </Button>
           </form>

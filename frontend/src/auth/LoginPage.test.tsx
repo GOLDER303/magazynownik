@@ -36,4 +36,36 @@ describe("LoginPage", () => {
     expect(screen.getByText("Podaj hasło")).toBeInTheDocument();
     expect(loginRequestCount).toBe(0);
   });
+
+  it("shows an inline error for wrong credentials", async () => {
+    const { user } = renderWithProviders(<AppRoutes />, { route: "/login" });
+
+    await user.type(screen.getByLabelText("Login"), "worker");
+    await user.type(screen.getByLabelText("Hasło"), "wrong");
+    await user.click(screen.getByRole("button", { name: "Zaloguj się" }));
+
+    expect(await screen.findByText("Nieprawidłowy login lub hasło")).toBeInTheDocument();
+  });
+
+  it("disables the submit button while logging in", async () => {
+    let releaseLogin: () => void = () => {};
+    server.use(
+      http.post(getApiUrl("/auth/login"), async () => {
+        await new Promise<void>((resolve) => {
+          releaseLogin = resolve;
+        });
+        return new HttpResponse(null, { status: 401 });
+      }),
+    );
+    const { user } = renderWithProviders(<AppRoutes />, { route: "/login" });
+
+    await user.type(screen.getByLabelText("Login"), "worker");
+    await user.type(screen.getByLabelText("Hasło"), "password");
+    await user.click(screen.getByRole("button", { name: "Zaloguj się" }));
+
+    expect(screen.getByRole("button", { name: "Zaloguj się" })).toBeDisabled();
+    releaseLogin();
+    expect(await screen.findByText("Nieprawidłowy login lub hasło")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Zaloguj się" })).toBeEnabled();
+  });
 });
