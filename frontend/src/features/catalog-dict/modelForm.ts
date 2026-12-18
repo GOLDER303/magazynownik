@@ -55,8 +55,9 @@ export function validateModelValues(values: ModelFormValues, storedModel?: ItemM
 
   const minQuantityText = values.minQuantity.trim().replace(",", ".");
   if (minQuantityText) {
-    if (!/^-?\d+(\.\d*)?$/.test(minQuantityText)) fieldErrors.minQuantity = "Min. ilość musi być liczbą";
+    if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(minQuantityText)) fieldErrors.minQuantity = "Min. ilość musi być liczbą";
     else if (Number(minQuantityText) < 0) fieldErrors.minQuantity = "Min. ilość nie może być ujemna";
+    else if (/^\d{10,}/.test(minQuantityText)) fieldErrors.minQuantity = "Min. ilość: maksymalnie 9 cyfr przed przecinkiem";
     else if (/\.\d{4,}$/.test(minQuantityText)) fieldErrors.minQuantity = "Min. ilość: maksymalnie 3 miejsca po przecinku";
   } else if (storedModel && storedModel.minQuantity !== null) {
     fieldErrors.minQuantity = "Nie można usunąć min. ilości, wpisz 0";
