@@ -11,13 +11,29 @@ describe("describeError", () => {
     [500, "Błąd serwera"],
     [503, "Błąd serwera"],
   ])("maps status %i to a Polish message", (status, expectedMessage) => {
-    expect(describeError(new ApiError(status, "English message", undefined))).toBe(expectedMessage);
+    expect(describeError(new ApiError(status, "", undefined))).toBe(expectedMessage);
   });
 
   it("prefers a per-status override", () => {
     const conflictError = new ApiError(409, "", undefined);
 
     expect(describeError(conflictError, { 409: "Login jest już zajęty" })).toBe("Login jest już zajęty");
+  });
+
+  it("prefers the server message over the status default", () => {
+    const conflictError = new ApiError(409, "Sprzęt jest wypożyczony", undefined);
+
+    expect(describeError(conflictError)).toBe("Sprzęt jest wypożyczony");
+  });
+
+  it("prefers a per-status override over the server message", () => {
+    const conflictError = new ApiError(409, "Sprzęt jest wypożyczony", undefined);
+
+    expect(describeError(conflictError, { 409: "Login jest już zajęty" })).toBe("Login jest już zajęty");
+  });
+
+  it("uses the server message for server errors too", () => {
+    expect(describeError(new ApiError(500, "Baza niedostępna", undefined))).toBe("Baza niedostępna");
   });
 
   it("describes a failed fetch as a missing connection", () => {
