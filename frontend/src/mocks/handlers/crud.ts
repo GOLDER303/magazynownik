@@ -37,6 +37,14 @@ export function readOptionalString(fields: RequestFields, key: string, maxLength
   return fieldValue;
 }
 
+// Reads an optional boolean with a default, or returns a 400 response.
+export function readBoolean(fields: RequestFields, key: string, defaultValue: boolean): boolean | Response {
+  const fieldValue = fields[key];
+  if (fieldValue === undefined || fieldValue === null) return defaultValue;
+  if (typeof fieldValue !== "boolean") return createBadRequest(`${key} must be a boolean`);
+  return fieldValue;
+}
+
 // Drops null and undefined values, which PATCH treats as unchanged.
 export function getDefinedFields(body: RequestFields): RequestFields {
   return Object.fromEntries(Object.entries(body).filter(([, fieldValue]) => fieldValue !== undefined && fieldValue !== null));
