@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -35,43 +36,52 @@ public class AppUser implements UserDetails {
     @Size(max = 50)
     @NotNull
     @Column(name = "login", nullable = false, length = 50)
+    @Setter
     private String login;
 
     @Column(name = "password_hash", nullable = false)
+    @Setter
     private String passwordHash;
 
     @Size(max = 80)
     @NotNull
     @Column(name = "first_name", nullable = false, length = 80)
+    @Setter
     private String firstName;
 
     @Size(max = 80)
     @Column(name = "second_name", length = 80)
+    @Setter
     private String secondName;
 
     @Size(max = 80)
     @NotNull
     @Column(name = "last_name", nullable = false, length = 80)
+    @Setter
     private String lastName;
 
     @Size(max = 20)
     @Column(name = "contact_number", length = 20)
+    @Setter
     private String contactNumber;
 
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "address_id", nullable = false)
+    @Setter
     private Address address;
 
     @NotNull
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "user_type", nullable = false)
+    @Setter
     private UserType userType;
 
     @NotNull
     @ColumnDefault("true")
     @Column(name = "is_active", nullable = false)
+    @Setter
     private Boolean isActive;
 
     @NotNull

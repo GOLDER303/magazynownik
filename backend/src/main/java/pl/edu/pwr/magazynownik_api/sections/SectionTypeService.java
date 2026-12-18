@@ -75,7 +75,7 @@ public class SectionTypeService {
             sectionTypeRepository.delete(sectionType);
             sectionTypeRepository.flush();
         } catch (DataIntegrityViolationException exception) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Section type is referenced by sections");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Section type is referenced by sections or parent pairs");
         }
     }
 
