@@ -23,7 +23,7 @@ function toBorrowerRef(store: LoanStore, userId: number) {
 }
 
 // Loan line with model data and returned and outstanding quantities; consumables never outstanding.
-function toLoanLineResponse(store: LoanStore, loanLine: MockLoanLine) {
+export function toLoanLineResponse(store: LoanStore, loanLine: MockLoanLine) {
   const item = store.items.find((storedItem) => storedItem.id === loanLine.itemId);
   const itemModel = store.itemModels.find((storedModel) => storedModel.id === item?.itemModelId);
   const unit = store.units.find((storedUnit) => storedUnit.id === itemModel?.unitId);
@@ -45,6 +45,12 @@ function toLoanLineResponse(store: LoanStore, loanLine: MockLoanLine) {
     qtyReturned,
     qtyOutstanding: kind === "consumable" ? 0 : roundQuantity(loanLine.qtyIssued - qtyReturned),
   };
+}
+
+// Settled when every non-consumable line is fully returned, otherwise partially returned.
+export function getStatusAfterReturn(store: LoanStore, loanId: number): "partially_returned" | "settled" {
+  const loanLines = store.loanLines.filter((loanLine) => loanLine.loanId === loanId).map((loanLine) => toLoanLineResponse(store, loanLine));
+  return loanLines.every((loanLine) => loanLine.qtyOutstanding <= 0) ? "settled" : "partially_returned";
 }
 
 // Whether the loan is still out after its due date; mirrors v_overdue_loans.

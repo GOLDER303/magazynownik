@@ -1,8 +1,8 @@
 import { http, HttpResponse, type RequestHandler } from "msw";
 import { getLocalIsoDate } from "../../features/shared/dateFormat";
 import { formatQuantity } from "../../features/shared/numberFormat";
-import { db, getNextId, type MockLoan, type MockLoanLine } from "../db";
-import { toLoanDetail, toLoanSummary } from "../loanRules";
+import { db, getNextId, type MockLoan, type MockLoanLine, type MockLoanReturn } from "../db";
+import { getStatusAfterReturn, toLoanDetail, toLoanLineResponse, toLoanSummary } from "../loanRules";
 import { getAvailableQty } from "../stockRules";
 import { authorizeRoles } from "./auth";
 import { createBadRequest, readOptionalString, type RequestFields } from "./crud";
@@ -12,6 +12,15 @@ type LoanLineRequest = {
   itemId: number;
   qty: number;
 };
+
+type ReturnLineRequest = {
+  loanLineId: number;
+  qty: number;
+  condition: MockLoanReturn["condition"];
+  comment: string | null;
+};
+
+const RETURN_CONDITIONS = new Set<string>(["ok", "damaged", "lost"]);
 
 const loansUrl = getApiUrl("/loans");
 const loanUrl = getApiUrl("/loans/:id");
@@ -71,6 +80,64 @@ function shiftConsumableQuantity(loanLine: Pick<MockLoanLine, "itemId" | "qtyIss
   const item = db.items.find((storedItem) => storedItem.id === loanLine.itemId);
   if (!item || !isConsumableItem(item.id)) return;
   item.quantity = Math.round((item.quantity + direction * loanLine.qtyIssued) * 1000) / 1000;
+  item.version += 1;
+}
+
+// Reads the return list, or returns a 400 response.
+function readReturnLines(fields: RequestFields): ReturnLineRequest[] | Response {
+  if (!Array.isArray(fields.returns) || fields.returns.length === 0) return createBadRequest("returns must not be empty");
+  const returnLines = fields.returns as Partial<Record<keyof ReturnLineRequest, unknown>>[];
+  if (returnLines.some((returnLine) => typeof returnLine.loanLineId !== "number" || typeof returnLine.qty !== "number")) {
+    return createBadRequest("loanLineId and qty must not be null");
+  }
+  if (returnLines.some((returnLine) => !RETURN_CONDITIONS.has(String(returnLine.condition ?? "ok")))) {
+    return createBadRequest("condition must be ok, damaged or lost");
+  }
+  if (returnLines.some((returnLine) => returnLine.comment != null && typeof returnLine.comment !== "string")) {
+    return createBadRequest("comment must be a string");
+  }
+  const loanLineIds = returnLines.map((returnLine) => returnLine.loanLineId);
+  if (new Set(loanLineIds).size !== loanLineIds.length) return createBadRequest("Each loan line may appear only once");
+  return returnLines.map((returnLine) => ({
+    loanLineId: returnLine.loanLineId as number,
+    qty: returnLine.qty as number,
+    condition: (returnLine.condition ?? "ok") as ReturnLineRequest["condition"],
+    comment: typeof returnLine.comment === "string" && returnLine.comment.trim() ? returnLine.comment.trim() : null,
+  }));
+}
+
+// Mirrors the return checks: line of this loan, not consumable, positive quantity, unit fractions and outstanding quantity.
+function validateReturnLine(loanId: number, returnLine: ReturnLineRequest): Response | undefined {
+  const loanLine = db.loanLines.find((storedLine) => storedLine.id === returnLine.loanLineId && storedLine.loanId === loanId);
+  if (!loanLine) return createBadRequest("Loan line does not belong to this loan");
+  const lineResponse = toLoanLineResponse(db, loanLine);
+  if (lineResponse.kind === "consumable") return createBadRequest("Consumable lines are not returned");
+  const { qty } = returnLine;
+  if (!Number.isFinite(qty) || qty <= 0) return createBadRequest("qty must be greater than 0");
+  if (Math.round(qty * 1000) / 1000 !== qty) return createBadRequest("qty numeric value out of bounds");
+  const item = db.items.find((storedItem) => storedItem.id === loanLine.itemId);
+  const itemModel = db.itemModels.find((storedModel) => storedModel.id === item?.itemModelId);
+  const unit = db.units.find((storedUnit) => storedUnit.id === itemModel?.unitId);
+  if (unit && !unit.allowsFraction && !Number.isInteger(qty)) return createBadRequest("qty must be a whole number for this unit");
+  if (qty > lineResponse.qtyOutstanding) {
+    return createBadRequest(`qty exceeds the outstanding quantity (${formatQuantity(lineResponse.qtyOutstanding)})`);
+  }
+  return undefined;
+}
+
+// Lost and damaged pieces leave the stock; a damaged or lost serialized item is withdrawn.
+function applyReturnToStock(returnLine: ReturnLineRequest) {
+  if (returnLine.condition === "ok") return;
+  const loanLine = db.loanLines.find((storedLine) => storedLine.id === returnLine.loanLineId);
+  const item = db.items.find((storedItem) => storedItem.id === loanLine?.itemId);
+  if (!item) return;
+  const itemModel = db.itemModels.find((storedModel) => storedModel.id === item.itemModelId);
+  if (itemModel?.kind === "serializable") {
+    item.isActive = false;
+    if (returnLine.condition === "lost") item.quantity = 0;
+  } else {
+    item.quantity = Math.max(0, Math.round((item.quantity - returnLine.qty) * 1000) / 1000);
+  }
   item.version += 1;
 }
 
@@ -151,5 +218,37 @@ export const loanHandlers: RequestHandler[] = [
     loanLines.forEach((loanLine) => shiftConsumableQuantity(loanLine, 1));
     storedLoan.status = "cancelled";
     return HttpResponse.json(toLoanDetail(db, storedLoan, new Date()));
+  }),
+  http.post(getApiUrl("/loans/:id/returns"), async ({ request, params }) => {
+    const requestUser = authorizeRoles(request, ["warehouseman"]);
+    if (requestUser instanceof Response) return requestUser;
+    const storedLoan = db.loans.find((loan) => loan.id === Number(params.id));
+    if (!storedLoan) return createErrorResponse(404, "Not Found", "Loan not found");
+    if (storedLoan.status !== "open" && storedLoan.status !== "partially_returned") {
+      return createErrorResponse(409, "Conflict", "Loan is already settled or cancelled");
+    }
+    const returnLines = readReturnLines((await request.json()) as RequestFields);
+    if (returnLines instanceof Response) return returnLines;
+    for (const returnLine of returnLines) {
+      const lineResponse = validateReturnLine(storedLoan.id, returnLine);
+      if (lineResponse) return lineResponse;
+    }
+
+    const now = new Date();
+    for (const returnLine of returnLines) {
+      db.loanReturns.push({
+        id: getNextId(db.loanReturns),
+        loanLineId: returnLine.loanLineId,
+        qty: returnLine.qty,
+        condition: returnLine.condition,
+        returnedAt: getLocalDateTime(now),
+        receivedById: requestUser.id,
+        comment: returnLine.comment,
+      });
+      applyReturnToStock(returnLine);
+    }
+    storedLoan.status = getStatusAfterReturn(db, storedLoan.id);
+    storedLoan.settledAt = storedLoan.status === "settled" ? getLocalDateTime(now) : null;
+    return HttpResponse.json(toLoanDetail(db, storedLoan, now), { status: 201 });
   }),
 ];
