@@ -16,7 +16,7 @@ import { buildTreeRows, getIndentedLabel } from "../shared/tree";
 import type { StockRow } from "../stock/api";
 import { getItemCode } from "../stock/stockList";
 import { itemsResource, type ItemResponse } from "./api";
-import { getItemSaveConflict, getWithdrawConflictMessage, VERSION_CONFLICT_MESSAGE } from "./itemConflicts";
+import { getItemSaveConflict, getWithdrawConflictMessage, VERSION_CONFLICT_MESSAGE, VERSION_REFRESHED_MESSAGE } from "./itemConflicts";
 import {
   EMPTY_ITEM_VALUES,
   getItemFormRules,
@@ -198,11 +198,16 @@ function ItemForm({ storedItem, editedStockRow, isRefreshing, stockRows, onClose
     setIsWithdrawDialogOpen(false);
   }
 
+  // Swaps the version conflict text for the refreshed one once the refetch is done.
+  function getVersionMessage(message: string | undefined) {
+    return message === VERSION_CONFLICT_MESSAGE && !isRefreshing ? VERSION_REFRESHED_MESSAGE : message;
+  }
+
   const formErrorMessage =
-    conflictMessage ?? (saveMutation.error && !isConflictShown ? describeError(saveMutation.error, ITEM_SAVE_ERROR_MESSAGES) : undefined);
+    getVersionMessage(conflictMessage) ?? (saveMutation.error && !isConflictShown ? describeError(saveMutation.error, ITEM_SAVE_ERROR_MESSAGES) : undefined);
   const restoreErrorMessage =
     restoreMutation.error && storedItem
-      ? (getItemSaveConflict(restoreMutation.error, { ...storedItem, itemId: storedItem.id }, stockRows)?.formMessage ??
+      ? (getVersionMessage(getItemSaveConflict(restoreMutation.error, { ...storedItem, itemId: storedItem.id }, stockRows)?.formMessage) ??
         describeError(restoreMutation.error, ITEM_SAVE_ERROR_MESSAGES))
       : undefined;
   const withdrawErrorMessage =
@@ -289,13 +294,13 @@ function ItemForm({ storedItem, editedStockRow, isRefreshing, stockRows, onClose
           </p>
         )}
         {storedItem && !storedItem.isActive && (
-          <Button variant="secondary" onClick={restoreItem} disabled={restoreMutation.isPending}>
+          <Button variant="secondary" onClick={restoreItem} disabled={restoreMutation.isPending || isRefreshing}>
             <ArchiveRestore aria-hidden="true" className="size-4" />
             Przywróć do ewidencji
           </Button>
         )}
         {storedItem?.isActive && (
-          <Button variant="secondary" className="text-danger" onClick={() => setIsWithdrawDialogOpen(true)}>
+          <Button variant="secondary" className="text-danger" onClick={() => setIsWithdrawDialogOpen(true)} disabled={isRefreshing}>
             <Archive aria-hidden="true" className="size-4" />
             Wycofaj z ewidencji
           </Button>

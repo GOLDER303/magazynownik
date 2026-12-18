@@ -7,6 +7,7 @@ export const DUPLICATE_STOCK_MESSAGE = "Ten model ma już stan w tej sekcji — 
 export const DUPLICATE_WITHDRAWN_STOCK_MESSAGE =
   "Ten model ma już w tej sekcji pozycję, która jest wycofana — przywróć ją (Pokaż wycofane)";
 export const VERSION_CONFLICT_MESSAGE = "Dane zmienione przez innego użytkownika — odśwież";
+export const VERSION_REFRESHED_MESSAGE = "Dane zostały odświeżone — sprawdź i zapisz ponownie";
 export const QUANTITY_BELOW_LOAN_MESSAGE = "Ilość nie może być mniejsza niż wypożyczona";
 export const ON_LOAN_WITHDRAW_MESSAGE = "Nie można wycofać przedmiotu, który jest wypożyczony";
 

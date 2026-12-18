@@ -144,7 +144,7 @@ describe("ItemPanel edit", () => {
     await user.selectOptions(within(editPanel).getByLabelText("Sekcja"), "2");
     await user.click(within(editPanel).getByRole("button", { name: "Zapisz" }));
 
-    expect(await within(editPanel).findByText("Dane zmienione przez innego użytkownika — odśwież")).toBeInTheDocument();
+    expect(await within(editPanel).findByText("Dane zostały odświeżone — sprawdź i zapisz ponownie")).toBeInTheDocument();
   });
 
   it("refuses a quantity below the quantity on loan", async () => {
@@ -204,12 +204,86 @@ describe("ItemPanel edit", () => {
 
     await user.selectOptions(within(editPanel).getByLabelText("Sekcja"), "2");
     await user.click(within(editPanel).getByRole("button", { name: "Zapisz" }));
-    expect(await within(editPanel).findByText("Dane zmienione przez innego użytkownika — odśwież")).toBeInTheDocument();
+    expect(await within(editPanel).findByText("Dane zostały odświeżone — sprawdź i zapisz ponownie")).toBeInTheDocument();
     await waitFor(() => expect(within(editPanel).getByRole("button", { name: "Zapisz" })).toBeEnabled());
     await user.click(within(editPanel).getByRole("button", { name: "Zapisz" }));
 
     expect(await screen.findByText("Zapisano przedmiot IT-0002")).toBeInTheDocument();
     expect(db.items[1]).toMatchObject({ sectionId: 2, version: 8 });
+  });
+
+  it("shows the refreshed message once the item is refetched after a version conflict", async () => {
+    const { user, editPanel } = await openEditPanel("IT-0002");
+    db.items[1].version = 7;
+    let openRefetch = () => {};
+    const refetchGate = new Promise<void>((resolve) => {
+      openRefetch = resolve;
+    });
+    server.use(
+      http.get(getApiUrl("/items/:id"), async () => {
+        await refetchGate;
+        return undefined;
+      }),
+    );
+
+    await user.selectOptions(within(editPanel).getByLabelText("Sekcja"), "2");
+    await user.click(within(editPanel).getByRole("button", { name: "Zapisz" }));
+
+    expect(await within(editPanel).findByText("Dane zmienione przez innego użytkownika — odśwież")).toBeInTheDocument();
+    openRefetch();
+    expect(await within(editPanel).findByText("Dane zostały odświeżone — sprawdź i zapisz ponownie")).toBeInTheDocument();
+    expect(within(editPanel).queryByText("Dane zmienione przez innego użytkownika — odśwież")).not.toBeInTheDocument();
+  });
+
+  it("disables restore while the item refetches after a version conflict", async () => {
+    db.items[1].isActive = false;
+    const { user } = renderWithProviders(<AppRoutes />, { route: "/warehouse/catalog", as: "warehouseman" });
+    await screen.findByText("IT-0001");
+    await user.click(screen.getByRole("checkbox", { name: "Pokaż wycofane" }));
+    const catalogTable = screen.getByRole("table", { name: "Katalog przedmiotów" });
+    const itemRow = (await within(catalogTable).findByText("IT-0002")).closest("tr") as HTMLElement;
+    await user.click(within(itemRow).getByRole("button", { name: "Edytuj" }));
+    const editPanel = await screen.findByRole("region", { name: "Edycja przedmiotu" });
+    await within(editPanel).findByRole("button", { name: "Przywróć do ewidencji" });
+    db.items[1].version = 7;
+    let openRefetch = () => {};
+    const refetchGate = new Promise<void>((resolve) => {
+      openRefetch = resolve;
+    });
+    server.use(
+      http.get(getApiUrl("/items/:id"), async () => {
+        await refetchGate;
+        return undefined;
+      }),
+    );
+
+    await user.click(within(editPanel).getByRole("button", { name: "Przywróć do ewidencji" }));
+
+    await waitFor(() => expect(within(editPanel).getByRole("button", { name: "Przywróć do ewidencji" })).toBeDisabled());
+    openRefetch();
+    await waitFor(() => expect(within(editPanel).getByRole("button", { name: "Przywróć do ewidencji" })).toBeEnabled());
+  });
+
+  it("disables withdraw while the item refetches after a version conflict", async () => {
+    const { user, editPanel } = await openEditPanel("IT-0002");
+    db.items[1].version = 7;
+    let openRefetch = () => {};
+    const refetchGate = new Promise<void>((resolve) => {
+      openRefetch = resolve;
+    });
+    server.use(
+      http.get(getApiUrl("/items/:id"), async () => {
+        await refetchGate;
+        return undefined;
+      }),
+    );
+
+    await user.selectOptions(within(editPanel).getByLabelText("Sekcja"), "2");
+    await user.click(within(editPanel).getByRole("button", { name: "Zapisz" }));
+
+    await waitFor(() => expect(within(editPanel).getByRole("button", { name: "Wycofaj z ewidencji" })).toBeDisabled());
+    openRefetch();
+    await waitFor(() => expect(within(editPanel).getByRole("button", { name: "Wycofaj z ewidencji" })).toBeEnabled());
   });
 
   it("withdraws a free item after confirmation and hides it", async () => {
