@@ -85,6 +85,7 @@ describe("CatalogPage", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: "Filtr rodzaju" }), "consumable");
     expect(getShownCodes(catalogTable)).toEqual(["MT-0003"]);
 
+    await screen.findByRole("option", { name: /Tools/ });
     await user.selectOptions(screen.getByRole("combobox", { name: "Filtr kategorii" }), "2");
     expect(screen.getByText("Brak przedmiotów spełniających kryteria")).toBeInTheDocument();
   });

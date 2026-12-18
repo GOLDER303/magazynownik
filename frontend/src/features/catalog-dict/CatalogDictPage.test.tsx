@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { http } from "msw";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "../../app/router";
@@ -168,7 +168,7 @@ describe("CatalogDictPage models tab", () => {
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Usuń" }));
 
     expect(await screen.findByText("Usunięto model Work Gloves")).toBeInTheDocument();
-    expect(screen.queryByRole("cell", { name: "Work Gloves" })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("cell", { name: "Work Gloves" })).not.toBeInTheDocument());
   });
 
   it("explains why a model in stock cannot be deleted", async () => {
