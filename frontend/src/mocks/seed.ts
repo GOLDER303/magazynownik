@@ -3,8 +3,11 @@ import type {
   MockCategory,
   MockCity,
   MockCountry,
+  MockItem,
   MockItemModel,
   MockLoan,
+  MockLoanLine,
+  MockLoanReturn,
   MockSection,
   MockSectionType,
   MockSectionTypeParent,
@@ -192,6 +195,39 @@ export function createSeedItemModels(): MockItemModel[] {
       minQuantity: 5,
       description: "Protective work gloves",
       isActive: true,
+    },
+  ];
+}
+
+// Items mirroring the V11 seed migration.
+export function createSeedItems(): MockItem[] {
+  const createdAt = "2026-01-02T08:00:00";
+  return [
+    { id: 1, itemModelId: 1, sectionId: 3, serialNumber: "LT-2025-001", quantity: 1, isActive: true, version: 0, createdAt },
+    { id: 2, itemModelId: 2, sectionId: 3, serialNumber: null, quantity: 4, isActive: true, version: 0, createdAt },
+    { id: 3, itemModelId: 3, sectionId: 2, serialNumber: null, quantity: 3, isActive: true, version: 0, createdAt },
+  ];
+}
+
+// Loan lines mirroring the V11 seed migration: two drills to the worker, the laptop to the warehouseman.
+export function createSeedLoanLines(): MockLoanLine[] {
+  return [
+    { id: 1, loanId: 1, itemId: 2, qtyIssued: 2 },
+    { id: 2, loanId: 2, itemId: 1, qtyIssued: 1 },
+  ];
+}
+
+// Loan returns mirroring the V11 seed migration: one drill back in good condition.
+export function createSeedLoanReturns(): MockLoanReturn[] {
+  return [
+    {
+      id: 1,
+      loanLineId: 1,
+      qty: 1,
+      condition: "ok",
+      returnedAt: "2026-01-13T09:00:00",
+      receivedById: 2,
+      comment: "Returned one drill in good condition",
     },
   ];
 }

@@ -5,6 +5,9 @@ import {
   createSeedCities,
   createSeedCountries,
   createSeedItemModels,
+  createSeedItems,
+  createSeedLoanLines,
+  createSeedLoanReturns,
   createSeedLoans,
   createSeedSectionTypeParents,
   createSeedSectionTypes,
@@ -108,7 +111,35 @@ export type MockItemModel = {
   isActive: boolean;
 };
 
-type MockDb = {
+export type MockItem = {
+  id: number;
+  itemModelId: number;
+  sectionId: number;
+  serialNumber: string | null;
+  quantity: number;
+  isActive: boolean;
+  version: number;
+  createdAt: string;
+};
+
+export type MockLoanLine = {
+  id: number;
+  loanId: number;
+  itemId: number;
+  qtyIssued: number;
+};
+
+export type MockLoanReturn = {
+  id: number;
+  loanLineId: number;
+  qty: number;
+  condition: "ok" | "damaged" | "lost";
+  returnedAt: string;
+  receivedById: number;
+  comment: string | null;
+};
+
+export type MockDb = {
   countries: MockCountry[];
   cities: MockCity[];
   addresses: MockAddress[];
@@ -120,6 +151,9 @@ type MockDb = {
   sectionTypeParents: MockSectionTypeParent[];
   sections: MockSection[];
   itemModels: MockItemModel[];
+  items: MockItem[];
+  loanLines: MockLoanLine[];
+  loanReturns: MockLoanReturn[];
 };
 
 // In-memory store shared by all mock handlers.
@@ -135,6 +169,9 @@ export const db: MockDb = {
   sectionTypeParents: [],
   sections: [],
   itemModels: [],
+  items: [],
+  loanLines: [],
+  loanReturns: [],
 };
 
 // Restores the store to the seed data.
@@ -150,6 +187,9 @@ export function resetDb(): void {
   db.sectionTypeParents = createSeedSectionTypeParents();
   db.sections = createSeedSections();
   db.itemModels = createSeedItemModels();
+  db.items = createSeedItems();
+  db.loanLines = createSeedLoanLines();
+  db.loanReturns = createSeedLoanReturns();
 }
 
 export function findUserByLogin(login: string): MockUser | undefined {
