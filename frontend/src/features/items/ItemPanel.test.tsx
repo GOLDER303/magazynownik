@@ -308,6 +308,21 @@ describe("ItemPanel edit", () => {
     expect(db.items[0].isActive).toBe(true);
   });
 
+  it("withdraws with the fresh version after a withdraw version conflict", async () => {
+    const { user, editPanel } = await openEditPanel("IT-0002");
+    db.loans[0].status = "settled";
+    db.items[1].version = 7;
+
+    await user.click(within(editPanel).getByRole("button", { name: "Wycofaj z ewidencji" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Wycofaj" }));
+    expect(await within(screen.getByRole("dialog")).findByText("Dane zostały odświeżone — sprawdź i zapisz ponownie")).toBeInTheDocument();
+    await waitFor(() => expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Wycofaj" })).toBeEnabled());
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Wycofaj" }));
+
+    expect(await screen.findByText("Wycofano przedmiot IT-0002")).toBeInTheDocument();
+    expect(db.items[1]).toMatchObject({ isActive: false, version: 8 });
+  });
+
   it("shows the withdraw version conflict message", async () => {
     server.use(
       http.patch(getApiUrl("/items/:id"), () =>
@@ -320,6 +335,6 @@ describe("ItemPanel edit", () => {
     await user.click(within(editPanel).getByRole("button", { name: "Wycofaj z ewidencji" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Wycofaj" }));
 
-    expect(await within(screen.getByRole("dialog")).findByText("Dane zmienione przez innego użytkownika — odśwież")).toBeInTheDocument();
+    expect(await within(screen.getByRole("dialog")).findByText("Dane zostały odświeżone — sprawdź i zapisz ponownie")).toBeInTheDocument();
   });
 });

@@ -169,6 +169,9 @@ function ItemForm({ storedItem, editedStockRow, isRefreshing, stockRows, onClose
           setIsWithdrawDialogOpen(false);
           onClose();
         },
+        onError: (withdrawError) => {
+          if (getWithdrawConflictMessage(withdrawError, editedStockRow) === VERSION_CONFLICT_MESSAGE) refreshStoredItem();
+        },
       },
     );
   }
@@ -212,7 +215,7 @@ function ItemForm({ storedItem, editedStockRow, isRefreshing, stockRows, onClose
       : undefined;
   const withdrawErrorMessage =
     withdrawMutation.error && editedStockRow
-      ? (getWithdrawConflictMessage(withdrawMutation.error, editedStockRow) ?? describeError(withdrawMutation.error))
+      ? (getVersionMessage(getWithdrawConflictMessage(withdrawMutation.error, editedStockRow)) ?? describeError(withdrawMutation.error))
       : undefined;
 
   return (
@@ -312,7 +315,7 @@ function ItemForm({ storedItem, editedStockRow, isRefreshing, stockRows, onClose
           confirmLabel="Wycofaj"
           onConfirm={confirmWithdraw}
           onCancel={cancelWithdraw}
-          isPending={withdrawMutation.isPending}
+          isPending={withdrawMutation.isPending || isRefreshing}
           errorMessage={withdrawErrorMessage}
         >
           Przedmiot <strong>{getItemCode(editedStockRow)}</strong> ({editedStockRow.modelName}) zniknie z katalogu i nie będzie można go wydać.
