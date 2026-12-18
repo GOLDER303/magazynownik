@@ -68,4 +68,28 @@ describe("LoginPage", () => {
     expect(await screen.findByText("Nieprawidłowy login lub hasło")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Zaloguj się" })).toBeEnabled();
   });
+
+  it("lands a worker on their home page after login", async () => {
+    const { user } = renderWithProviders(<AppRoutes />, { route: "/login" });
+
+    await user.type(screen.getByLabelText("Login"), "worker");
+    await user.type(screen.getByLabelText("Hasło"), "password");
+    await user.click(screen.getByRole("button", { name: "Zaloguj się" }));
+
+    expect(await screen.findByRole("heading", { name: "Dostępny sprzęt" })).toBeInTheDocument();
+    expect(sessionStorage.getItem("magazynownik.token")).not.toBeNull();
+    expect(localStorage.getItem("magazynownik.token")).toBeNull();
+  });
+
+  it("keeps the token in localStorage when remembered", async () => {
+    const { user } = renderWithProviders(<AppRoutes />, { route: "/login" });
+
+    await user.type(screen.getByLabelText("Login"), "warehouseman");
+    await user.type(screen.getByLabelText("Hasło"), "password");
+    await user.click(screen.getByRole("checkbox", { name: "Zapamiętaj mnie" }));
+    await user.click(screen.getByRole("button", { name: "Zaloguj się" }));
+
+    expect(await screen.findByRole("heading", { name: "Przegląd dnia" })).toBeInTheDocument();
+    expect(localStorage.getItem("magazynownik.token")).not.toBeNull();
+  });
 });
