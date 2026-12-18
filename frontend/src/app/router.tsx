@@ -1,3 +1,4 @@
+import type { ReactElement } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { LoginPage } from "../auth/LoginPage";
 import { RequireAuth } from "../auth/RequireAuth";
@@ -6,9 +7,15 @@ import { RoleHomeRedirect } from "../auth/RoleHomeRedirect";
 import type { Role } from "../auth/roles";
 import { AppShell } from "../layout/AppShell";
 import { NAVIGATION } from "../layout/navigation";
+import { AddressesPage } from "../features/addresses/AddressesPage";
 import { PlaceholderPage } from "../layout/PlaceholderPage";
 
 const ROLES: Role[] = ["admin", "warehouseman", "worker"];
+
+// Built pages keyed by route path; other paths show a placeholder.
+const PAGE_ELEMENTS: Record<string, ReactElement> = {
+  "/admin/addresses": <AddressesPage />,
+};
 
 // Routes reachable without a nav entry, keyed by role.
 const EXTRA_PLACEHOLDER_ROUTES: Partial<Record<Role, { path: string; title: string }[]>> = {
@@ -18,8 +25,8 @@ const EXTRA_PLACEHOLDER_ROUTES: Partial<Record<Role, { path: string; title: stri
   ],
 };
 
-// Placeholder routes for each distinct nav path of a role.
-function getPlaceholderRoutes(role: Role): { path: string; title: string }[] {
+// Routes for each distinct nav path of a role.
+function getRoleRoutes(role: Role): { path: string; title: string }[] {
   const navRoutes = NAVIGATION[role].groups
     .flatMap((group) => group.items)
     .filter((item) => item.search === undefined)
@@ -36,11 +43,11 @@ export function AppRoutes() {
           <Route index element={<RoleHomeRedirect />} />
           {ROLES.map((role) => (
             <Route key={role} element={<RequireRole role={role} />}>
-              {getPlaceholderRoutes(role).map((placeholderRoute) => (
+              {getRoleRoutes(role).map((roleRoute) => (
                 <Route
-                  key={placeholderRoute.path}
-                  path={placeholderRoute.path}
-                  element={<PlaceholderPage title={placeholderRoute.title} />}
+                  key={roleRoute.path}
+                  path={roleRoute.path}
+                  element={PAGE_ELEMENTS[roleRoute.path] ?? <PlaceholderPage title={roleRoute.title} />}
                 />
               ))}
             </Route>
