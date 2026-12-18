@@ -1,6 +1,6 @@
 import { clearToken, getToken } from "./token";
 
-const API_BASE: string = import.meta.env.VITE_API_BASE ?? "/api/v1";
+export const API_BASE: string = import.meta.env.VITE_API_BASE ?? "/api/v1";
 const LOGIN_PATH = "/auth/login";
 
 type ApiFetchInit = {
