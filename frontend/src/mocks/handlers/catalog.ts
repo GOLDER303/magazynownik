@@ -106,11 +106,12 @@ const sectionTypeHandlers = createCrudHandlers<MockSectionType>({
       : undefined,
 });
 
-// Reads a min quantity that is at least 0 with at most 3 decimals, or returns a 400 response.
+// Reads a min quantity that is at least 0 with at most 9 integer digits and 3 decimals, or returns a 400 response.
 function readMinQuantity(fields: RequestFields): number | null | Response {
   const fieldValue = fields.minQuantity;
   if (fieldValue === undefined || fieldValue === null) return null;
   if (typeof fieldValue !== "number" || fieldValue < 0) return createBadRequest("minQuantity must be greater than or equal to 0");
+  if (fieldValue >= 1_000_000_000) return createBadRequest("minQuantity numeric value out of bounds");
   if (Math.round(fieldValue * 1000) / 1000 !== fieldValue) return createBadRequest("minQuantity numeric value out of bounds");
   return fieldValue;
 }

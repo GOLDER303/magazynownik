@@ -83,8 +83,8 @@ describe("mock item models", () => {
     });
   });
 
-  it("rejects negative or too precise min quantity and unknown kind with 400", async () => {
-    for (const badFields of [{ minQuantity: -1 }, { minQuantity: 1.2345 }, { kind: "other" }]) {
+  it("rejects negative, too precise or too large min quantity and unknown kind with 400", async () => {
+    for (const badFields of [{ minQuantity: -1 }, { minQuantity: 1.2345 }, { minQuantity: 1_000_000_000 }, { kind: "other" }]) {
       await expect(apiFetch("/item-models", { method: "POST", body: { ...modelBody, ...badFields } })).rejects.toMatchObject({
         status: 400,
       });
