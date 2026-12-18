@@ -126,3 +126,75 @@ Every field of the create body is optional; `null` or a missing field means unch
 ### Hybrid mode note
 
 In `missing` mode users are mocked while countries and cities come from the backend. The mock only knows the seed cities (ids 1–3), so creating a mocked user in a city added on the real backend returns `404` until `/users` exists on the backend.
+
+## Catalog dictionaries: categories, units, section types, item models (exist)
+
+Used as served by the backend (`/categories`, `/units`, `/section-types`, `/item-models`). The frontend maps their errors to Polish:
+
+| Call | Status | Shown message |
+| --- | --- | --- |
+| create/update item model | 409 | field error "Model o tej nazwie już istnieje" under Nazwa or "Skrót jest już zajęty" under Skrót |
+| delete item model | 409 | Nie można usunąć modelu, który ma przedmioty w magazynie lub historię |
+| create/update category | 409 | Kategoria o tej nazwie już istnieje w tej kategorii nadrzędnej |
+| delete category | 409 | Nie można usunąć kategorii, która ma podkategorie lub modele |
+| create/update unit | 409 | Jednostka o tym symbolu już istnieje |
+| delete unit | 409 | Nie można usunąć jednostki używanej przez modele |
+| create/update section type | 409 | Typ sekcji o tym kodzie już istnieje |
+| delete section type | 409 | Nie można usunąć typu używanego przez sekcje |
+
+Which field a model `409` refers to is decided from the other models in the list first, then from the server message (`short name` / `name`), so an empty message still works.
+
+Known backend limitations the UI works around:
+
+- `PATCH /categories/{id}` treats `parentId: null` as unchanged, so a nested category cannot be moved to the root. The edit form offers "Brak (kategoria główna)" only when the category already is a root.
+- `PATCH /item-models/{id}` treats `minQuantity: null` as unchanged, so the minimum cannot be removed once set; the form asks for `0` instead.
+- Empty string `""` on `description` is expected to clear it (same request as for users); the UI sends it when the field is emptied.
+- `sections_types_parents` (allowed parent types) has no endpoint; the UI cannot edit which type may sit in which, only the server-side trigger enforces it.
+
+## Sections (missing)
+
+Backed by tables `sections` and `sections_types_parents` plus the V9 trigger `fn_validate_section_nesting` and V7 `fn_get_section_path`.
+
+### `SectionResponse`
+
+```json
+{
+  "id": 3,
+  "parentId": 2,
+  "name": "Shelf A1",
+  "sectionTypeId": 3,
+  "sectionTypeCode": "shelf",
+  "sectionTypeName": "Shelf",
+  "isActive": true,
+  "depth": 2,
+  "path": "Main Warehouse > Room A > Shelf A1"
+}
+```
+
+`depth` is 0 for a root; `path` joins ancestor names with `" > "` (`fn_get_section_path`).
+
+### `GET /sections`, `GET /sections/{id}`
+
+Flat list in any order; the UI builds the tree from `parentId`. `404` when missing.
+
+### `POST /sections` → `201 SectionResponse`
+
+`{ parentId?, name (≤ 100), sectionTypeId, isActive? }`. `404` unknown `parentId` or `sectionTypeId`. `400` with the Polish trigger text in `message`/`detail`, which the UI shows verbatim:
+
+- root section of a type with `canBeRoot = false`: `Ten typ sekcji nie może być sekcją główną`
+- child type not allowed under the parent type: `Sekcja typu <typ dziecka> nie może znajdować się w sekcji typu <typ rodzica>`
+- on `PATCH`, a new parent that is the section itself or one of its descendants: `Przeniesienie utworzyłoby cykl w drzewie sekcji`
+
+The UI does not filter allowed parents; it relies on these `400` responses.
+
+### `PATCH /sections/{id}` → `200 SectionResponse`
+
+All fields optional; `null` or missing means unchanged, so (as for categories) a nested section cannot be moved to the root. The UI sends only changed fields.
+
+### `DELETE /sections/{id}` → `204`
+
+`409` when the section has child sections or items; message `Sekcja zawiera podsekcje lub przedmioty`.
+
+### Hybrid mode note
+
+In `missing` mode sections are mocked while section types come from the backend. The mock knows only the seed types (ids 1 to 3) and allowed nesting (room in warehouse, shelf in room), so a type added on the real backend is unknown to the mocked sections (`404`) until `/sections` exists on the backend.
