@@ -10,9 +10,9 @@ import { Select } from "../../ui/Select";
 import { SidePanel } from "../../ui/SidePanel";
 import { TextField } from "../../ui/TextField";
 import { useToast } from "../../ui/toastContext";
-import { DeleteRecordDialog } from "./DeleteRecordDialog";
+import { DeleteRecordDialog } from "../shared/DeleteRecordDialog";
 import { DictionaryTabLayout, RowActions } from "./DictionaryTabLayout";
-import { useEditingState } from "./useEditingState";
+import { useEditingState } from "../shared/useEditingState";
 
 const CITY_ERROR_MESSAGES = {
   404: "Nie znaleziono miasta lub kraju",

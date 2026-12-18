@@ -9,9 +9,9 @@ import { FormActions } from "../../ui/FormActions";
 import { SidePanel } from "../../ui/SidePanel";
 import { TextField } from "../../ui/TextField";
 import { useToast } from "../../ui/toastContext";
-import { DeleteRecordDialog } from "./DeleteRecordDialog";
+import { DeleteRecordDialog } from "../shared/DeleteRecordDialog";
 import { DictionaryTabLayout, RowActions } from "./DictionaryTabLayout";
-import { useEditingState } from "./useEditingState";
+import { useEditingState } from "../shared/useEditingState";
 
 const COUNTRY_ERROR_MESSAGES = {
   404: "Nie znaleziono kraju",

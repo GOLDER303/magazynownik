@@ -25,6 +25,7 @@ export function AddressFields({ addressValues, onChange, fieldErrors }: AddressF
       <div className="grid grid-cols-2 gap-3">
         <Select
           label="Kraj"
+          isRequired
           value={addressValues.countryId}
           onChange={(event) => onChange({ ...addressValues, countryId: event.target.value, cityId: "" })}
           error={fieldErrors.countryId}
@@ -38,6 +39,7 @@ export function AddressFields({ addressValues, onChange, fieldErrors }: AddressF
         </Select>
         <Select
           label="Miasto"
+          isRequired
           value={addressValues.cityId}
           onChange={(event) => setAddressField("cityId", event.target.value)}
           disabled={!addressValues.countryId}
@@ -54,6 +56,7 @@ export function AddressFields({ addressValues, onChange, fieldErrors }: AddressF
       <div className="grid grid-cols-2 gap-3">
         <TextField
           label="Kod pocztowy"
+          isRequired
           value={addressValues.postalCode}
           onChange={(event) => setAddressField("postalCode", event.target.value)}
           error={fieldErrors.postalCode}
@@ -69,6 +72,7 @@ export function AddressFields({ addressValues, onChange, fieldErrors }: AddressF
       <div className="grid grid-cols-2 gap-3">
         <TextField
           label="Nr budynku"
+          isRequired
           value={addressValues.buildingNumber}
           onChange={(event) => setAddressField("buildingNumber", event.target.value)}
           error={fieldErrors.buildingNumber}

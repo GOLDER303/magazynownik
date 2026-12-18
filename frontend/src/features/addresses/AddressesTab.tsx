@@ -16,9 +16,9 @@ import {
   validateAddressValues,
   type AddressFieldErrors,
 } from "./addressForm";
-import { DeleteRecordDialog } from "./DeleteRecordDialog";
+import { DeleteRecordDialog } from "../shared/DeleteRecordDialog";
 import { DictionaryTabLayout, RowActions } from "./DictionaryTabLayout";
-import { useEditingState } from "./useEditingState";
+import { useEditingState } from "../shared/useEditingState";
 
 const ADDRESS_ERROR_MESSAGES = {
   404: "Nie znaleziono adresu lub miasta",
