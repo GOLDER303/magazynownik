@@ -7,6 +7,14 @@ export type LoanFilters = {
   displayStatus: LoanDisplayStatus | "";
 };
 
+export const LOAN_STATUS_LABELS: Record<LoanDisplayStatus, string> = {
+  open: "Otwarte",
+  partially_returned: "Częściowo zwrócone",
+  settled: "Rozliczone",
+  cancelled: "Anulowane",
+  overdue: "Przeterminowane",
+};
+
 export const EMPTY_LOAN_FILTERS: LoanFilters = { searchText: "", displayStatus: "" };
 
 const OUTSTANDING_LOAN_STATUSES = new Set<LoanStatus>(["open", "partially_returned"]);
