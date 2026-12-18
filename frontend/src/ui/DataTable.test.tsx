@@ -77,4 +77,38 @@ describe("DataTable", () => {
 
     expect(clickedNames).toEqual(["Ananas"]);
   });
+
+  it("ignores row clicks that land on a link or a button inside the row", async () => {
+    const user = userEvent.setup();
+    const clickedNames: string[] = [];
+    const columns: DataTableColumn<FruitRow>[] = [
+      { key: "link", header: "Link", render: (row) => <a href={`#${row.id}`}>{`Otwórz ${row.name}`}</a> },
+      { key: "button", header: "Przycisk", render: (row) => <button type="button">{`Usuń ${row.name}`}</button> },
+      ...FRUIT_COLUMNS,
+    ];
+    render(<DataTable columns={columns} rows={FRUIT_ROWS} getRowKey={(row) => row.id} onRowClick={(row) => clickedNames.push(row.name)} />);
+
+    await user.click(screen.getByRole("link", { name: "Otwórz Banan" }));
+    await user.click(screen.getByRole("button", { name: "Usuń Banan" }));
+
+    expect(clickedNames).toEqual([]);
+  });
+
+  it("ignores row clicks made with a modifier key", async () => {
+    const user = userEvent.setup();
+    const clickedNames: string[] = [];
+    render(
+      <DataTable columns={FRUIT_COLUMNS} rows={FRUIT_ROWS} getRowKey={(row) => row.id} onRowClick={(row) => clickedNames.push(row.name)} />,
+    );
+
+    await user.keyboard("{Control>}");
+    await user.click(screen.getByText("Ananas"));
+    await user.keyboard("{/Control}{Meta>}");
+    await user.click(screen.getByText("Ananas"));
+    await user.keyboard("{/Meta}{Shift>}");
+    await user.click(screen.getByText("Ananas"));
+    await user.keyboard("{/Shift}");
+
+    expect(clickedNames).toEqual([]);
+  });
 });

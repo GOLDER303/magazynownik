@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, ChevronsUpDown } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
 
 export type DataTableColumn<TRow> = {
   key: string;
@@ -29,6 +29,12 @@ const polishCollator = new Intl.Collator("pl-PL", { sensitivity: "base", numeric
 function compareSortValues(leftValue: string | number, rightValue: string | number): number {
   if (typeof leftValue === "number" && typeof rightValue === "number") return leftValue - rightValue;
   return polishCollator.compare(String(leftValue), String(rightValue));
+}
+
+// Whether the click is a plain click on the row itself, not on a link or button inside it, nor with a modifier key.
+function isPlainRowClick(event: MouseEvent<HTMLElement>): boolean {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+  return !(event.target instanceof Element && event.target.closest("a,button"));
 }
 
 // Table whose headers sort the rows when the column has a sort value.
@@ -89,7 +95,13 @@ export function DataTable<TRow>({ columns, rows, getRowKey, emptyContent, ariaLa
           {sortedRows.map((row) => (
             <tr
               key={getRowKey(row)}
-              onClick={onRowClick ? () => onRowClick(row) : undefined}
+              onClick={
+                onRowClick
+                  ? (event) => {
+                      if (isPlainRowClick(event)) onRowClick(row);
+                    }
+                  : undefined
+              }
               className={`border-b border-line last:border-b-0 ${onRowClick ? "cursor-pointer hover:bg-page" : ""}`}
             >
               {columns.map((column) => (
