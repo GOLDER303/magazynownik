@@ -105,7 +105,8 @@ describe("SectionsPage sections tab", () => {
     expect(await within(dialog).findByText("Sekcja zawiera podsekcje lub przedmioty")).toBeInTheDocument();
   });
 
-  it("deletes a leaf section", async () => {
+  it("deletes an empty leaf section", async () => {
+    db.items = db.items.filter((item) => item.sectionId !== 3);
     const { user } = renderSectionsPage();
     const shelfRow = await findRow("Shelf A1");
 

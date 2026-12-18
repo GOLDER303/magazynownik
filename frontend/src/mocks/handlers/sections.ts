@@ -48,7 +48,8 @@ export const sectionHandlers = createCrudHandlers<MockSection>({
     return { parentId, name, sectionTypeId, isActive };
   },
   getDeleteConflict: (section) =>
-    db.sections.some((storedSection) => storedSection.parentId === section.id)
+    db.sections.some((storedSection) => storedSection.parentId === section.id) ||
+    db.items.some((item) => item.sectionId === section.id)
       ? "Sekcja zawiera podsekcje lub przedmioty"
       : undefined,
 });

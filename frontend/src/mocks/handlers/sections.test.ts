@@ -58,6 +58,11 @@ describe("mock sections", () => {
       status: 409,
       message: "Sekcja zawiera podsekcje lub przedmioty",
     });
+    db.items = db.items.filter((item) => item.sectionId !== 3);
     await expect(apiFetch("/sections/3", { method: "DELETE" })).resolves.toBeUndefined();
+  });
+
+  it("refuses to delete a section holding items", async () => {
+    await expect(apiFetch("/sections/3", { method: "DELETE" })).rejects.toMatchObject({ status: 409 });
   });
 });
