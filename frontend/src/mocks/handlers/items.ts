@@ -1,8 +1,7 @@
 import { http, HttpResponse, type RequestHandler } from "msw";
-import type { Role } from "../../auth/roles";
-import { db, getNextId, type MockItem, type MockUser } from "../db";
+import { db, getNextId, type MockItem } from "../db";
 import { getLowStock, getOnLoanQty, getStockRows } from "../stockRules";
-import { getRequestUser } from "./auth";
+import { authorizeRoles } from "./auth";
 import { createBadRequest, readBoolean, type RequestFields } from "./crud";
 import { createErrorResponse, getApiUrl } from "./http";
 
@@ -13,13 +12,6 @@ type ItemCandidate = {
   serialNumber: string | null;
   quantity: number;
 };
-
-// Signed in user of one of the roles, or a 401/403 response.
-function authorizeRoles(request: Request, allowedRoles: Role[]): MockUser | Response {
-  const requestUser = getRequestUser(request);
-  if (!requestUser) return createErrorResponse(401, "Unauthorized");
-  return allowedRoles.includes(requestUser.role) ? requestUser : createErrorResponse(403, "Forbidden");
-}
 
 // Item as returned by the API.
 function toItemResponse(item: MockItem) {

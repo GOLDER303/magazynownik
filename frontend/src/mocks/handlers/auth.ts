@@ -1,5 +1,6 @@
 import { http, HttpResponse } from "msw";
 import { decodeJwtPayload } from "../../api/jwt";
+import type { Role } from "../../auth/roles";
 import { findUserByLogin, type MockUser } from "../db";
 import { createFakeJwt } from "../jwt";
 import { createErrorResponse, getApiUrl } from "./http";
@@ -14,6 +15,13 @@ export function getRequestUser(request: Request): MockUser | undefined {
   if (payload.exp !== undefined && payload.exp * 1000 <= Date.now()) return undefined;
   const user = findUserByLogin(payload.sub);
   return user?.isActive ? user : undefined;
+}
+
+// Signed in user of one of the roles, or a 401/403 response.
+export function authorizeRoles(request: Request, allowedRoles: Role[]): MockUser | Response {
+  const requestUser = getRequestUser(request);
+  if (!requestUser) return createErrorResponse(401, "Unauthorized");
+  return allowedRoles.includes(requestUser.role) ? requestUser : createErrorResponse(403, "Forbidden");
 }
 
 export const loginHandler = http.post(getApiUrl("/auth/login"), async ({ request }) => {
