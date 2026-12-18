@@ -1,4 +1,5 @@
-import { Archive, PackagePlus, Pencil } from "lucide-react";
+import { Archive, ArchiveRestore, PackagePlus, Pencil } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { describeError } from "../../api/errors";
 import { itemModelsResource, sectionsResource, unitsResource } from "../../api/resource";
@@ -15,7 +16,7 @@ import { buildTreeRows, getIndentedLabel } from "../shared/tree";
 import type { StockRow } from "../stock/api";
 import { getItemCode } from "../stock/stockList";
 import { itemsResource, type ItemResponse } from "./api";
-import { getItemSaveConflict, getWithdrawConflictMessage } from "./itemConflicts";
+import { getItemSaveConflict, getWithdrawConflictMessage, VERSION_CONFLICT_MESSAGE } from "./itemConflicts";
 import {
   EMPTY_ITEM_VALUES,
   getItemFormRules,
@@ -43,7 +44,7 @@ export function ItemPanel({ editedStockRow, stockRows, onClose }: ItemPanelProps
   if (!editedStockRow) {
     return (
       <SidePanel title="Dodaj przedmiot" icon={PackagePlus} onClose={onClose}>
-        <ItemForm storedItem={undefined} editedStockRow={undefined} stockRows={stockRows} onClose={onClose} />
+        <ItemForm storedItem={undefined} editedStockRow={undefined} isRefreshing={false} stockRows={stockRows} onClose={onClose} />
       </SidePanel>
     );
   }
@@ -65,18 +66,28 @@ function StoredItemForm({ editedStockRow, stockRows, onClose }: StoredItemFormPr
   const itemQuery = itemsResource.useDetail(editedStockRow.itemId);
   if (itemQuery.isPending) return <Spinner />;
   if (itemQuery.error) return <p role="alert" className="text-sm text-danger">{describeError(itemQuery.error)}</p>;
-  return <ItemForm key={itemQuery.data.version} storedItem={itemQuery.data} editedStockRow={editedStockRow} stockRows={stockRows} onClose={onClose} />;
+  return (
+    <ItemForm
+      storedItem={itemQuery.data}
+      editedStockRow={editedStockRow}
+      isRefreshing={itemQuery.isFetching}
+      stockRows={stockRows}
+      onClose={onClose}
+    />
+  );
 }
 
 type ItemFormProps = {
   storedItem: ItemResponse | undefined;
   editedStockRow: StockRow | undefined;
+  isRefreshing: boolean;
   stockRows: StockRow[];
   onClose: () => void;
 };
 
 // Item form whose serial and quantity fields follow the chosen model's kind and unit.
-function ItemForm({ storedItem, editedStockRow, stockRows, onClose }: ItemFormProps) {
+function ItemForm({ storedItem, editedStockRow, isRefreshing, stockRows, onClose }: ItemFormProps) {
+  const queryClient = useQueryClient();
   const modelsQuery = itemModelsResource.useList();
   const unitsQuery = unitsResource.useList();
   const sectionsQuery = sectionsResource.useList();
@@ -88,6 +99,7 @@ function ItemForm({ storedItem, editedStockRow, stockRows, onClose }: ItemFormPr
   const createMutation = itemsResource.useCreate();
   const updateMutation = itemsResource.useUpdate();
   const withdrawMutation = itemsResource.useUpdate();
+  const restoreMutation = itemsResource.useUpdate();
   const saveMutation = storedItem ? updateMutation : createMutation;
   const { showToast } = useToast();
 
@@ -109,6 +121,12 @@ function ItemForm({ storedItem, editedStockRow, stockRows, onClose }: ItemFormPr
   function setItemField(fieldKey: keyof ItemFormValues, fieldValue: string) {
     setItemValues((previousValues) => ({ ...previousValues, [fieldKey]: fieldValue }));
     setFieldErrors((previousErrors) => ({ ...previousErrors, [fieldKey]: undefined }));
+  }
+
+  // Refetches the stored item and the stock so the next save carries the fresh version.
+  function refreshStoredItem() {
+    if (storedItem) void queryClient.invalidateQueries({ queryKey: itemsResource.queryKeys.detail(storedItem.id) });
+    void queryClient.invalidateQueries({ queryKey: ["stock"] });
   }
 
   // Validates and saves the item, then closes the panel.
@@ -136,6 +154,7 @@ function ItemForm({ storedItem, editedStockRow, stockRows, onClose }: ItemFormPr
       setFieldErrors(itemConflict?.fieldErrors ?? {});
       setConflictMessage(itemConflict?.formMessage);
       setIsConflictShown(Boolean(itemConflict));
+      if (itemConflict?.formMessage === VERSION_CONFLICT_MESSAGE) refreshStoredItem();
     }
   }
 
@@ -154,6 +173,25 @@ function ItemForm({ storedItem, editedStockRow, stockRows, onClose }: ItemFormPr
     );
   }
 
+  // Puts a withdrawn item back in the register and closes the panel.
+  function restoreItem() {
+    if (!storedItem || !editedStockRow) return;
+    restoreMutation.mutate(
+      { id: storedItem.id, body: { isActive: true, version: storedItem.version } },
+      {
+        onSuccess: () => {
+          showToast(`Przywrócono przedmiot ${getItemCode(editedStockRow)}`);
+          onClose();
+        },
+        onError: (restoreError) => {
+          if (getItemSaveConflict(restoreError, { ...storedItem, itemId: storedItem.id }, stockRows)?.formMessage === VERSION_CONFLICT_MESSAGE) {
+            refreshStoredItem();
+          }
+        },
+      },
+    );
+  }
+
   // Closes the withdraw dialog and forgets its error.
   function cancelWithdraw() {
     withdrawMutation.reset();
@@ -162,6 +200,11 @@ function ItemForm({ storedItem, editedStockRow, stockRows, onClose }: ItemFormPr
 
   const formErrorMessage =
     conflictMessage ?? (saveMutation.error && !isConflictShown ? describeError(saveMutation.error, ITEM_SAVE_ERROR_MESSAGES) : undefined);
+  const restoreErrorMessage =
+    restoreMutation.error && storedItem
+      ? (getItemSaveConflict(restoreMutation.error, { ...storedItem, itemId: storedItem.id }, stockRows)?.formMessage ??
+        describeError(restoreMutation.error, ITEM_SAVE_ERROR_MESSAGES))
+      : undefined;
   const withdrawErrorMessage =
     withdrawMutation.error && editedStockRow
       ? (getWithdrawConflictMessage(withdrawMutation.error, editedStockRow) ?? describeError(withdrawMutation.error))
@@ -237,9 +280,20 @@ function ItemForm({ storedItem, editedStockRow, stockRows, onClose }: ItemFormPr
         <FormActions
           submitLabel={storedItem ? "Zapisz" : "Dodaj przedmiot"}
           onCancel={onClose}
-          isPending={saveMutation.isPending}
+          isPending={saveMutation.isPending || isRefreshing}
           errorMessage={formErrorMessage}
         />
+        {restoreErrorMessage && (
+          <p role="alert" className="rounded-lg bg-[#fdeaea] px-3 py-2 text-sm text-danger">
+            {restoreErrorMessage}
+          </p>
+        )}
+        {storedItem && !storedItem.isActive && (
+          <Button variant="secondary" onClick={restoreItem} disabled={restoreMutation.isPending}>
+            <ArchiveRestore aria-hidden="true" className="size-4" />
+            Przywróć do ewidencji
+          </Button>
+        )}
         {storedItem?.isActive && (
           <Button variant="secondary" className="text-danger" onClick={() => setIsWithdrawDialogOpen(true)}>
             <Archive aria-hidden="true" className="size-4" />

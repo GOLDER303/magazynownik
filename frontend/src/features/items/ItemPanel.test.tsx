@@ -92,6 +92,24 @@ describe("ItemPanel create", () => {
     expect(await within(addPanel).findByText("Ten model ma już stan w tej sekcji — edytuj istniejącą pozycję")).toBeInTheDocument();
   });
 
+  it("hints to restore the withdrawn row when it blocks a duplicate stock row", async () => {
+    db.items[1].isActive = false;
+    const renderResult = renderWithProviders(<AppRoutes />, { route: "/warehouse/catalog?new=1", as: "warehouseman" });
+    const addPanel = await screen.findByRole("region", { name: "Dodaj przedmiot" });
+    await within(addPanel).findByRole("option", { name: "Cordless Drill" });
+    await within(addPanel).findByRole("option", { name: /Shelf A1/ });
+    await screen.findByText("IT-0001");
+
+    await renderResult.user.selectOptions(within(addPanel).getByLabelText("Model"), "Cordless Drill");
+    await renderResult.user.selectOptions(within(addPanel).getByLabelText("Sekcja"), "3");
+    await renderResult.user.type(within(addPanel).getByLabelText("Ilość"), "2");
+    await renderResult.user.click(within(addPanel).getByRole("button", { name: "Dodaj przedmiot" }));
+
+    expect(
+      await within(addPanel).findByText("Ten model ma już w tej sekcji pozycję, która jest wycofana — przywróć ją (Pokaż wycofane)"),
+    ).toBeInTheDocument();
+  });
+
   it("offers only active sections", async () => {
     db.sections[1].isActive = false;
     const { addPanel } = await openAddPanel();
@@ -157,6 +175,43 @@ describe("ItemPanel edit", () => {
     expect(await within(editPanel).findByText("Ilość nie może być mniejsza niż wypożyczona")).toBeInTheDocument();
   });
 
+  it("restores a withdrawn item to the register", async () => {
+    db.items[1].isActive = false;
+    let patchBody: unknown;
+    server.events.on("request:start", async ({ request }) => {
+      if (request.method === "PATCH") patchBody = await request.clone().json();
+    });
+    const { user } = renderWithProviders(<AppRoutes />, { route: "/warehouse/catalog", as: "warehouseman" });
+    await screen.findByText("IT-0001");
+    await user.click(screen.getByRole("checkbox", { name: "Pokaż wycofane" }));
+    const catalogTable = screen.getByRole("table", { name: "Katalog przedmiotów" });
+    const itemRow = (await within(catalogTable).findByText("IT-0002")).closest("tr") as HTMLElement;
+    await user.click(within(itemRow).getByRole("button", { name: "Edytuj" }));
+    const editPanel = await screen.findByRole("region", { name: "Edycja przedmiotu" });
+
+    expect(await within(editPanel).findByRole("button", { name: "Przywróć do ewidencji" })).toBeInTheDocument();
+    expect(within(editPanel).queryByRole("button", { name: "Wycofaj z ewidencji" })).not.toBeInTheDocument();
+    await user.click(within(editPanel).getByRole("button", { name: "Przywróć do ewidencji" }));
+
+    expect(await screen.findByText("Przywrócono przedmiot IT-0002")).toBeInTheDocument();
+    expect(patchBody).toEqual({ isActive: true, version: 0 });
+    expect(db.items[1].isActive).toBe(true);
+  });
+
+  it("uses the fresh version for the second save after a version conflict", async () => {
+    const { user, editPanel } = await openEditPanel("IT-0002");
+    db.items[1].version = 7;
+
+    await user.selectOptions(within(editPanel).getByLabelText("Sekcja"), "2");
+    await user.click(within(editPanel).getByRole("button", { name: "Zapisz" }));
+    expect(await within(editPanel).findByText("Dane zmienione przez innego użytkownika — odśwież")).toBeInTheDocument();
+    await waitFor(() => expect(within(editPanel).getByRole("button", { name: "Zapisz" })).toBeEnabled());
+    await user.click(within(editPanel).getByRole("button", { name: "Zapisz" }));
+
+    expect(await screen.findByText("Zapisano przedmiot IT-0002")).toBeInTheDocument();
+    expect(db.items[1]).toMatchObject({ sectionId: 2, version: 8 });
+  });
+
   it("withdraws a free item after confirmation and hides it", async () => {
     const { user, editPanel, catalogTable } = await openEditPanel("IT-0002");
     db.loans[0].status = "settled";
@@ -166,7 +221,7 @@ describe("ItemPanel edit", () => {
 
     expect(await screen.findByText("Wycofano przedmiot IT-0002")).toBeInTheDocument();
     expect(db.items[1].isActive).toBe(false);
-    expect(within(catalogTable).queryByText("IT-0002")).not.toBeInTheDocument();
+    await waitFor(() => expect(within(catalogTable).queryByText("IT-0002")).not.toBeInTheDocument());
   });
 
   it("refuses to withdraw an item on loan", async () => {
