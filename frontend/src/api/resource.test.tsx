@@ -3,7 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createFakeJwt } from "../mocks/jwt";
-import { countriesResource } from "./resource";
+import { countriesResource, createResource } from "./resource";
 import { setToken } from "./token";
 
 // Renders the list hook and a mutation hook against one query client.
@@ -65,5 +65,19 @@ describe("createResource", () => {
     await act(() => result.current.deleteMutation.mutateAsync(3));
 
     await waitFor(() => expect(getCountryCodes(result)).toEqual(["PL", "DE"]));
+  });
+
+  it("also invalidates related resources after a change", async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
+    queryClient.setQueryData(["stock", "list", {}], []);
+    const countriesWithStock = createResource<{ id: number }, { code: string; name: string }>("countries", "/countries", ["stock"]);
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => countriesWithStock.useCreate(), { wrapper });
+
+    await act(() => result.current.mutateAsync({ code: "CZ", name: "Czechy" }));
+
+    expect(queryClient.getQueryState(["stock", "list", {}])?.isInvalidated).toBe(true);
   });
 });

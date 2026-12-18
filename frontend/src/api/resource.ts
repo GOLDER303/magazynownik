@@ -35,8 +35,12 @@ export function createResourceApi<TResponse, TCreate, TUpdate = Partial<TCreate>
   };
 }
 
-// CRUD calls plus query hooks that refresh the resource after every change.
-export function createResource<TResponse, TCreate, TUpdate = Partial<TCreate>>(name: string, path: string) {
+// CRUD calls plus query hooks that refresh the resource and the related resources after every change.
+export function createResource<TResponse, TCreate, TUpdate = Partial<TCreate>>(
+  name: string,
+  path: string,
+  relatedResourceNames: string[] = [],
+) {
   const resourceApi = createResourceApi<TResponse, TCreate, TUpdate>(path);
   const queryKeys = {
     all: [name] as const,
@@ -44,10 +48,13 @@ export function createResource<TResponse, TCreate, TUpdate = Partial<TCreate>>(n
     detail: (id: number) => [name, id] as const,
   };
 
-  // Invalidates every query of this resource.
+  // Invalidates every query of this resource and of the related ones.
   function useInvalidateResource() {
     const queryClient = useQueryClient();
-    return () => queryClient.invalidateQueries({ queryKey: queryKeys.all });
+    return () =>
+      Promise.all(
+        [name, ...relatedResourceNames].map((resourceName) => queryClient.invalidateQueries({ queryKey: [resourceName] })),
+      );
   }
 
   return {
