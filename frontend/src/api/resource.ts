@@ -83,11 +83,26 @@ export function createResource<TResponse, TCreate, TUpdate = Partial<TCreate>>(
 export const countriesResource = createResource<CountryResponse, CountryRequest>("countries", "/countries");
 export const citiesResource = createResource<CityResponse, CityRequest>("cities", "/cities");
 export const addressesResource = createResource<AddressResponse, AddressRequest>("addresses", "/addresses");
-export const categoriesResource = createResource<CategoryResponse, CategoryRequest>("categories", "/categories");
-export const unitsResource = createResource<UnitResponse, UnitRequest>("units", "/units");
+// Resources whose changes show up in stock rows and low stock alerts.
+const STOCK_RELATED_RESOURCES = ["stock", "lowStock"];
+
+export const categoriesResource = createResource<CategoryResponse, CategoryRequest>(
+  "categories",
+  "/categories",
+  STOCK_RELATED_RESOURCES,
+);
+export const unitsResource = createResource<UnitResponse, UnitRequest>("units", "/units", STOCK_RELATED_RESOURCES);
 export const sectionTypesResource = createResource<SectionTypeResponse, SectionTypeRequest>(
   "sectionTypes",
   "/section-types",
 );
-export const itemModelsResource = createResource<ItemModelResponse, ItemModelRequest>("itemModels", "/item-models");
-export const sectionsResource = createResource<SectionResponse, SectionRequest>("sections", "/sections");
+export const itemModelsResource = createResource<ItemModelResponse, ItemModelRequest>(
+  "itemModels",
+  "/item-models",
+  STOCK_RELATED_RESOURCES,
+);
+export const sectionsResource = createResource<SectionResponse, SectionRequest>(
+  "sections",
+  "/sections",
+  STOCK_RELATED_RESOURCES,
+);

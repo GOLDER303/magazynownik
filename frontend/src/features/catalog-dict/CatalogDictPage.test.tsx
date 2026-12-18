@@ -146,6 +146,20 @@ describe("CatalogDictPage models tab", () => {
     expect(patchBody).toEqual({ description: "", isActive: false });
   });
 
+  it("updates the low stock badge in the nav after a min quantity change", async () => {
+    const { user } = renderCatalogDictPage();
+    expect(await screen.findByLabelText("Liczba alertów: 2")).toBeInTheDocument();
+    const drillRow = await findRow("Cordless Drill");
+
+    await user.click(within(drillRow).getByRole("button", { name: "Edytuj" }));
+    const panel = screen.getByRole("region", { name: "Edycja modelu" });
+    await user.clear(within(panel).getByLabelText("Min. ilość"));
+    await user.type(within(panel).getByLabelText("Min. ilość"), "10");
+    await user.click(within(panel).getByRole("button", { name: "Zapisz" }));
+
+    expect(await screen.findByLabelText("Liczba alertów: 3")).toBeInTheDocument();
+  });
+
   it("deletes a model after confirmation", async () => {
     const { user } = renderCatalogDictPage();
     const gloveRow = await findRow("Work Gloves");
