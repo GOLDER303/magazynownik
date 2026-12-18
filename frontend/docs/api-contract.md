@@ -198,3 +198,112 @@ All fields optional; `null` or missing means unchanged, so (as for categories) a
 ### Hybrid mode note
 
 In `missing` mode sections are mocked while section types come from the backend. The mock knows only the seed types (ids 1 to 3) and allowed nesting (room in warehouse, shelf in room), so a type added on the real backend is unknown to the mocked sections (`404`) until `/sections` exists on the backend.
+
+## Items (missing)
+
+Backed by table `items` (V5), the V9 trigger `fn_validate_item_serial` and the V5 unique constraints. Warehouseman only (`403` for other roles).
+
+### `ItemResponse`
+
+```json
+{
+  "id": 1,
+  "itemModelId": 1,
+  "sectionId": 3,
+  "serialNumber": "LT-2025-001",
+  "quantity": 1,
+  "isActive": true,
+  "version": 0,
+  "createdAt": "2026-01-02T08:00:00"
+}
+```
+
+`version` is the JPA `@Version` of the row (column `items.version`).
+
+### `GET /items?itemModelId=&sectionId=&active=`, `GET /items/{id}`
+
+All filters optional. `404` when the id is missing. The edit panel loads `GET /items/{id}` to get the current `version`.
+
+### `POST /items` → `201 ItemResponse`
+
+`{ itemModelId, sectionId, serialNumber? (≤ 100), quantity }`. New items are active with `version = 0`.
+
+- `404` unknown `itemModelId` or `sectionId`.
+- `400` with the Polish trigger text in `message`/`detail`, shown verbatim:
+  - serializable model without serial: `Numer seryjny jest wymagany dla tego modelu`
+  - consumable model with a serial: `Materiał zużywalny nie może mieć numeru seryjnego`
+- `400` quantity `< 0`, more than 3 decimals or 9 integer digits (`decimal(12,3)`), a fraction when the model's unit has `allowsFraction = false`, or quantity other than `1` for a serializable model.
+- `409` `uq_item_model_serial`: message must mention `serial` (e.g. `Item with this serial number already exists for this model`); the UI shows `Ten numer seryjny już istnieje dla tego modelu` under the serial field.
+- `409` `uq_item_stock_per_section` (same model and section, no serial): message must mention `section` or `stock` (e.g. `Item stock for this model already exists in this section`); the UI shows `Ten model ma już stan w tej sekcji — edytuj istniejącą pozycję`.
+
+### `PATCH /items/{id}` → `200 ItemResponse`
+
+`{ sectionId?, serialNumber?, quantity?, isActive?, version }`. `version` is required (`400` when missing). The UI sends only changed fields; `serialNumber: ""` clears an optional serial. `itemModelId` cannot change.
+
+- `409` when `version` differs from the stored one; message should mention `modified` or `version` (e.g. `Item was modified by another user`). UI: `Dane zmienione przez innego użytkownika — odśwież`.
+- Same `400`/`409` rules as `POST`.
+- Withdraw = `{ isActive: false, version }`. `409` while the item has outstanding quantity in an `open` or `partially_returned` loan; message should mention `loan` (e.g. `Item is on loan`). UI: `Nie można wycofać przedmiotu, który jest wypożyczony`.
+- Each successful update increments `version`.
+
+When a `409` message is empty the UI guesses the cause from the stock it already holds (duplicate serial / duplicate section row / on loan), otherwise it shows the version message. Please keep the keywords above in the messages.
+
+No `DELETE /items/{id}`; items are withdrawn instead.
+
+## Stock (missing)
+
+### `GET /stock?includeInactive=` → `StockRow[]`
+
+`v_available_stock` plus category, unit fraction flag, model minimum, section path and active flag. Withdrawn items (`is_active = false`) only with `includeInactive=true` (the warehouse catalog asks for them to offer "Pokaż wycofane"). Warehouseman and worker; `403` for admin.
+
+```json
+{
+  "itemId": 1,
+  "itemModelId": 1,
+  "modelName": "Laptop",
+  "modelShortName": "LAPTOP",
+  "kind": "serializable",
+  "categoryId": 1,
+  "categoryName": "Electronics",
+  "unitSymbol": "pcs",
+  "unitAllowsFraction": false,
+  "minQuantity": 2,
+  "serialNumber": "LT-2025-001",
+  "sectionId": 3,
+  "sectionName": "Shelf A1",
+  "sectionPath": "Main Warehouse > Room A > Shelf A1",
+  "qtyTotal": 1,
+  "qtyOnLoan": 1,
+  "qtyAvailable": 0,
+  "isActive": true
+}
+```
+
+- `qtyAvailable` = `fn_get_item_available_qty`: quantity minus issued-minus-returned of lines in `open`/`partially_returned` loans; consumables are never reduced (their quantity drops at issue).
+- `qtyOnLoan` = `qtyTotal - qtyAvailable`.
+- `sectionPath` = `fn_get_section_path` with `" > "`; the UI shows it with `" / "`.
+
+The catalog derives the rest on the client: item code `IT-{id:4}` / `MT-{id:4}` (consumable), status `Wycofany` (inactive) > `Wypożyczony` (0 available, some on loan) > `Stan minimalny` (model in `/stock/low`) > `Brak na stanie` (0 available, none on loan) > `Dostępny`. Stat cards count active rows: all, with `qtyAvailable > 0`, with `qtyOnLoan > 0`, plus the length of `/stock/low`.
+
+### `GET /stock/low` → `LowStockRow[]`
+
+`v_low_stock_alerts` in camelCase: active models with a `minQuantity` whose summed `qtyAvailable` over active items is below it, including models with no items. Warehouseman only.
+
+```json
+{
+  "itemModelId": 3,
+  "modelName": "Work Gloves",
+  "modelShortName": "GLOVES",
+  "categoryName": "Safety Supplies",
+  "unitSymbol": "box",
+  "minQuantity": 5,
+  "qtyTotal": 3,
+  "qtyAvailable": 3,
+  "qtyMissing": 2
+}
+```
+
+Used by the "Alerty stanów" page, its nav badge and the catalog banner.
+
+### Hybrid mode note
+
+In `missing` mode items and stock are mocked while models, categories, units and section types come from the backend. The mock computes stock from its own copy of the V11 seed (models 1 to 3, sections 1 to 3, the two V11 loans), so models or sections added on the real backend are unknown to the mocked items (`404`) until `/items` and `/stock` exist on the backend. The Polish demo data (Bosch, Makita, Młotek, Poziomica, Wkręty, Silikon, Taśma, one overdue loan) is loaded only in `all` mode.
