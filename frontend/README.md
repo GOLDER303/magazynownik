@@ -16,9 +16,11 @@ The dev server proxies `/api` to `http://localhost:8080` (Spring backend). Copy 
 
 | Mode | What MSW serves | Backend needed |
 | --- | --- | --- |
-| `missing` (default) | Only endpoints the backend does not have yet (e.g. `GET /auth/me` with role). Everything else goes through the proxy. | yes |
+| `missing` (default in dev) | Only endpoints the backend does not have yet (e.g. `GET /auth/me` with role). Everything else goes through the proxy. | yes |
 | `all` | Every endpoint, from an in-memory store reset on page reload. | no |
-| `none` | Nothing, all calls hit the backend. | yes |
+| `none` (default in production builds) | Nothing, all calls hit the backend. | yes |
+
+An explicit `VITE_API_MOCK` always wins, e.g. `VITE_API_MOCK=all pnpm build` for a demo build.
 
 `VITE_API_BASE` overrides the API base URL (default `/api/v1`).
 
