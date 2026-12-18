@@ -63,9 +63,8 @@ async function readResponseBody(response: Response): Promise<unknown> {
   }
 }
 
-// Picks the message from a Spring error, a ProblemDetail or a plain text body.
+// Picks the message from a ProblemDetail or a Spring error JSON body only.
 function getErrorMessage(responseBody: unknown): string {
-  if (typeof responseBody === "string") return responseBody;
   if (responseBody && typeof responseBody === "object") {
     const errorBody = responseBody as { detail?: unknown; message?: unknown };
     if (typeof errorBody.detail === "string" && errorBody.detail) return errorBody.detail;
