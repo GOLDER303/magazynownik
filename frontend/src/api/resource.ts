@@ -14,6 +14,8 @@ import type {
   SectionTypeRequest,
   SectionTypeResponse,
   UnitRequest,
+  SectionRequest,
+  SectionResponse,
   UnitResponse,
 } from "./types";
 
@@ -81,3 +83,4 @@ export const sectionTypesResource = createResource<SectionTypeResponse, SectionT
   "/section-types",
 );
 export const itemModelsResource = createResource<ItemModelResponse, ItemModelRequest>("itemModels", "/item-models");
+export const sectionsResource = createResource<SectionResponse, SectionRequest>("sections", "/sections");

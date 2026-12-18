@@ -104,3 +104,22 @@ export type ItemModelRequest = {
   description?: string | null;
   isActive?: boolean;
 };
+
+export type SectionResponse = {
+  id: number;
+  parentId: number | null;
+  name: string;
+  sectionTypeId: number;
+  sectionTypeCode: string;
+  sectionTypeName: string;
+  isActive: boolean;
+  depth: number;
+  path: string;
+};
+
+export type SectionRequest = {
+  parentId?: number | null;
+  name: string;
+  sectionTypeId: number;
+  isActive?: boolean;
+};
