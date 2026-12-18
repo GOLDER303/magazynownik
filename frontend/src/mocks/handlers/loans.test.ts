@@ -1,7 +1,7 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { apiFetch } from "../../api/client";
 import { setToken } from "../../api/token";
-import { getLocalIsoDate } from "../../features/shared/dateFormat";
+import { getShiftedIsoDate, pinTodayToMidday, restoreClock } from "../../test/dates";
 import { db } from "../db";
 import { createFakeJwt } from "../jwt";
 import { getAvailableQty } from "../stockRules";
@@ -32,16 +32,9 @@ type LoanDetailResponse = {
   returns: unknown[];
 };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 // Signs requests in as the given seed login.
 function signInAs(login: string) {
   setToken(createFakeJwt(login, Math.floor(Date.now() / 1000) + 3600), false);
-}
-
-// Local date shifted from today by whole days.
-function getShiftedIsoDate(dayOffset: number): string {
-  return getLocalIsoDate(new Date(Date.now() + dayOffset * DAY_MS));
 }
 
 // Issues a loan through the mock API.
@@ -54,7 +47,11 @@ function cancelLoan(loanId: number) {
   return apiFetch<LoanDetailResponse>(`/loans/${loanId}/cancel`, { method: "POST" });
 }
 
-beforeEach(() => signInAs("warehouseman"));
+beforeEach(() => {
+  pinTodayToMidday();
+  signInAs("warehouseman");
+});
+afterEach(restoreClock);
 
 describe("mock loans", () => {
   it("lists loan summaries with counts, filtered by status list and borrower", async () => {

@@ -1,18 +1,11 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AppRoutes } from "../../app/router";
 import { db } from "../../mocks/db";
+import { getShiftedIsoDate, pinTodayToMidday, restoreClock } from "../../test/dates";
 import { renderWithProviders } from "../../test/render";
-import { getLocalIsoDate } from "../shared/dateFormat";
 import type { StockRow } from "../stock/api";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// Local date shifted from today by whole days.
-function getShiftedIsoDate(dayOffset: number): string {
-  return getLocalIsoDate(new Date(Date.now() + dayOffset * DAY_MS));
-}
 
 // Opens the new loan page as warehouseman.
 function renderNewLoanPage() {
@@ -52,6 +45,9 @@ function getLineRow(modelName: string): HTMLElement {
 function getSubmitButton() {
   return screen.getByRole("button", { name: "Zatwierdź wydanie" });
 }
+
+beforeEach(pinTodayToMidday);
+afterEach(restoreClock);
 
 describe("NewLoanPage", () => {
   it("lists only active workers and shows the picked worker's card with counts", async () => {
@@ -186,7 +182,7 @@ describe("NewLoanPage", () => {
     const summary = screen.getByRole("region", { name: "Podsumowanie" });
     expect(within(summary).getByLabelText("Pracownik")).toHaveTextContent("Wade Worker");
     expect(within(summary).getByLabelText("Wydaje")).toHaveTextContent("Wanda Warehouse");
-    expect(within(summary).getByLabelText("Data wydania")).toHaveTextContent(getLocalIsoDate(new Date()).split("-").reverse().join("."));
+    expect(within(summary).getByLabelText("Data wydania")).toHaveTextContent(getShiftedIsoDate(0).split("-").reverse().join("."));
     expect(within(summary).getByLabelText("Termin zwrotu")).toHaveTextContent(dueDate.split("-").reverse().join("."));
     expect(within(summary).getByLabelText("Status dokumentu")).toHaveTextContent("open");
     expect(within(summary).getByLabelText("Pozycje")).toHaveTextContent("2 · łącznie 3 szt.");

@@ -1,13 +1,11 @@
+import { getLocalIsoDate } from "../features/shared/dateFormat";
 import type { MockDb } from "./db";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Local date shifted by whole days, as yyyy-mm-dd.
 function getShiftedDate(now: Date, dayOffset: number): string {
-  const shiftedDate = new Date(now.getTime() + dayOffset * DAY_MS);
-  const monthText = String(shiftedDate.getMonth() + 1).padStart(2, "0");
-  const dayText = String(shiftedDate.getDate()).padStart(2, "0");
-  return `${shiftedDate.getFullYear()}-${monthText}-${dayText}`;
+  const shiftedDate = new Date(now);
+  shiftedDate.setDate(shiftedDate.getDate() + dayOffset);
+  return getLocalIsoDate(shiftedDate);
 }
 
 // Adds Polish demo categories, sections, models, items and loans on top of the V11 seed; used only in the all mock mode.

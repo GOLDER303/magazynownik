@@ -1,16 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AppRoutes } from "../../app/router";
 import { db } from "../../mocks/db";
+import { getShiftedIsoDate, pinTodayToMidday, restoreClock } from "../../test/dates";
 import { renderWithProviders } from "../../test/render";
-import { getLocalIsoDate } from "../shared/dateFormat";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// Local date shifted from today by whole days.
-function getShiftedIsoDate(dayOffset: number): string {
-  return getLocalIsoDate(new Date(Date.now() + dayOffset * DAY_MS));
-}
 
 // Opens the active loans list as warehouseman.
 function renderActiveLoansPage() {
@@ -38,6 +31,7 @@ function getRowByNumber(loansTable: HTMLElement, loanNumber: string): HTMLElemen
 }
 
 beforeEach(() => {
+  pinTodayToMidday();
   db.loans[0].dueDate = getShiftedIsoDate(2);
   db.loans[1].dueDate = getShiftedIsoDate(5);
   db.loans.push(
@@ -47,6 +41,8 @@ beforeEach(() => {
   );
   db.loanLines.push({ id: 3, loanId: 3, itemId: 3, qtyIssued: 1 });
 });
+
+afterEach(restoreClock);
 
 describe("ActiveLoansPage", () => {
   it("lists open and partially returned loans with worker, dates, positions and status", async () => {
