@@ -69,9 +69,24 @@ export type LoanReturnRequest = {
 export type LoanListParams = {
   status?: LoanStatus[];
   borrowerId?: number;
+  itemIds?: number[];
 };
 
-// Resources whose data changes when a loan is issued or cancelled.
+export type OverdueLoan = {
+  loanId: number;
+  status: LoanStatus;
+  issuedAt: string;
+  dueDate: string;
+  daysOverdue: number;
+  borrowerId: number;
+  borrowerFirstName: string;
+  borrowerLastName: string;
+  borrowerContact: string | null;
+  issuedByName: string;
+  openLines: number;
+};
+
+// Resources whose data changes when a loan is issued, cancelled or returned.
 const LOAN_RELATED_RESOURCES = ["loans", "stock", "lowStock", "items", "overdue", "operations"];
 
 // Query string of the list filters.
@@ -79,6 +94,7 @@ function getLoanListSearch(loanListParams: LoanListParams): string {
   const searchParams = new URLSearchParams();
   if (loanListParams.status?.length) searchParams.set("status", loanListParams.status.join(","));
   if (loanListParams.borrowerId !== undefined) searchParams.set("borrowerId", String(loanListParams.borrowerId));
+  if (loanListParams.itemIds?.length) searchParams.set("itemId", loanListParams.itemIds.join(","));
   const searchText = searchParams.toString();
   return searchText ? `?${searchText}` : "";
 }
@@ -98,8 +114,13 @@ export function useActiveLoans() {
 }
 
 // One loan with lines and returns.
-export function useLoan(loanId: number) {
-  return useQuery({ queryKey: ["loans", loanId], queryFn: () => apiFetch<LoanDetail>(`/loans/${loanId}`) });
+export function useLoan(loanId: number, { isEnabled = true }: { isEnabled?: boolean } = {}) {
+  return useQuery({ queryKey: ["loans", loanId], queryFn: () => apiFetch<LoanDetail>(`/loans/${loanId}`), enabled: isEnabled });
+}
+
+// Unsettled loans past their due date, most overdue first.
+export function useOverdueLoans() {
+  return useQuery({ queryKey: ["overdue", "list", {}], queryFn: () => apiFetch<OverdueLoan[]>("/loans/overdue") });
 }
 
 // Invalidates loans and every resource a loan changes.
@@ -123,6 +144,16 @@ export function useCancelLoan() {
   const invalidateLoanResources = useInvalidateLoanResources();
   return useMutation({
     mutationFn: (loanId: number) => apiFetch<LoanDetail>(`/loans/${loanId}/cancel`, { method: "POST" }),
+    onSuccess: invalidateLoanResources,
+  });
+}
+
+// Registers returned lines of a loan.
+export function useReturnLoan() {
+  const invalidateLoanResources = useInvalidateLoanResources();
+  return useMutation({
+    mutationFn: ({ loanId, returnRequest }: { loanId: number; returnRequest: LoanReturnRequest }) =>
+      apiFetch<LoanDetail>(`/loans/${loanId}/returns`, { method: "POST", body: returnRequest }),
     onSuccess: invalidateLoanResources,
   });
 }
