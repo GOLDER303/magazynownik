@@ -13,3 +13,17 @@ export function formatDate(isoDate: string | null): string {
   const [yearText, monthText, dayText] = isoDate.slice(0, 10).split("-");
   return dateFormat.format(new Date(Number(yearText), Number(monthText) - 1, Number(dayText)));
 }
+
+// Whole calendar days from one yyyy-mm-dd date to another.
+export function getDaysBetween(fromIsoDate: string, toIsoDate: string): number {
+  const toUtcDay = (isoDate: string) => {
+    const [yearText, monthText, dayText] = isoDate.slice(0, 10).split("-");
+    return Date.UTC(Number(yearText), Number(monthText) - 1, Number(dayText));
+  };
+  return Math.round((toUtcDay(toIsoDate) - toUtcDay(fromIsoDate)) / 86_400_000);
+}
+
+// Days past the due date with the Polish plural.
+export function getDaysOverdueLabel(daysOverdue: number): string {
+  return `${daysOverdue} ${daysOverdue === 1 ? "dzień" : "dni"} po terminie`;
+}
