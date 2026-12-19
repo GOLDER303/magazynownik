@@ -1,5 +1,6 @@
 import { getLocalIsoDate } from "../features/shared/dateFormat";
 import type { MockDb } from "./db";
+import { DEV_PASSWORD } from "./seed";
 
 // Local date shifted by whole days, as yyyy-mm-dd.
 function getShiftedDate(now: Date, dayOffset: number): string {
@@ -11,6 +12,20 @@ function getShiftedDate(now: Date, dayOffset: number): string {
 // Adds Polish demo categories, sections, models, items and loans on top of the V11 seed; used only in the all mock mode.
 export function applyDemoSeed(store: MockDb, now: Date): void {
   const createdAt = `${getShiftedDate(now, -30)}T08:00:00`;
+
+  store.users.push({
+    id: 4,
+    login: "worker2",
+    password: DEV_PASSWORD,
+    firstName: "Wilma",
+    secondName: null,
+    lastName: "Wykończeniowa",
+    contactNumber: "+48100100103",
+    addressId: 3,
+    role: "worker",
+    isActive: true,
+    createdAt,
+  });
 
   store.categories.push(
     { id: 4, parentId: 2, name: "Elektronarzędzia", isActive: true },
@@ -76,10 +91,21 @@ export function applyDemoSeed(store: MockDb, now: Date): void {
       status: "open",
       remarks: "Remont biura",
     },
+    {
+      id: 5,
+      issuedById: 2,
+      borrowerId: 4,
+      issuedAt: `${getShiftedDate(now, -1)}T10:30:00`,
+      dueDate: getShiftedDate(now, 7),
+      settledAt: null,
+      status: "open",
+      remarks: "Prace wykończeniowe",
+    },
   );
   store.loanLines.push(
     { id: 3, loanId: 3, itemId: 5, qtyIssued: 1 },
     { id: 4, loanId: 3, itemId: 6, qtyIssued: 2 },
     { id: 5, loanId: 4, itemId: 7, qtyIssued: 1 },
+    { id: 6, loanId: 5, itemId: 6, qtyIssued: 1 },
   );
 }
