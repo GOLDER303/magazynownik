@@ -230,6 +230,7 @@ export const loanHandlers: RequestHandler[] = [
     }
     loanLines.forEach((loanLine) => shiftConsumableQuantity(loanLine, 1));
     storedLoan.status = "cancelled";
+    storedLoan.settledAt = null;
     return HttpResponse.json(toLoanDetail(db, storedLoan, new Date()));
   }),
   http.post(getApiUrl("/loans/:id/returns"), async ({ request, params }) => {

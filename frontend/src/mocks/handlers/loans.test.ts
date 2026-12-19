@@ -212,6 +212,7 @@ describe("mock loans", () => {
     const cancelledLoan = await cancelLoan(createdLoan.id);
 
     expect(cancelledLoan.status).toBe("cancelled");
+    expect(cancelledLoan.settledAt).toBeNull();
     expect(db.items[2].quantity).toBe(3);
   });
 

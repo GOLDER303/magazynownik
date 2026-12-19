@@ -170,6 +170,12 @@ export function ReturnPage() {
     }
   }, [isSearchSettled, selectedLoanId, pickedLoanId, setSearchParams]);
 
+  // Drops the error of an earlier submit when another loan is selected.
+  const { reset: resetReturnMutation } = returnLoanMutation;
+  useEffect(() => {
+    resetReturnMutation();
+  }, [selectedLoanId, resetReturnMutation]);
+
   const formLines = returnFormState.loanId === selectedLoanId ? returnFormState.formLines : {};
   const loanLines = selectedLoan?.lines ?? [];
   const returnedLineCount = getReturnedLineCount(loanLines, formLines);

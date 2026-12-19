@@ -277,4 +277,19 @@ describe("ReturnPage", () => {
     expect(searchUrls).toHaveLength(1);
     expect(new URL(searchUrls[0]).searchParams.get("itemQuery")).toBe("IT-0002");
   });
+
+  it("clears the submit error when another loan is selected", async () => {
+    const { user } = renderReturnPage(2);
+    const laptopQty = await screen.findByLabelText("Zwracana ilość: Laptop");
+    await user.clear(laptopQty);
+    await user.type(laptopQty, "1");
+    db.loans[1].status = "cancelled";
+    await user.click(getPanelSubmitButton(1));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Dokument jest już rozliczony lub anulowany");
+
+    await user.type(screen.getByLabelText("Numer dokumentu"), "WYP/2026/0001");
+
+    await waitFor(() => expect(getHeaderField("Dokument")).toHaveTextContent("WYP/2026/0001"));
+    expect(screen.queryByText("Dokument jest już rozliczony lub anulowany")).not.toBeInTheDocument();
+  });
 });

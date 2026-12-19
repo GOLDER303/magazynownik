@@ -382,7 +382,7 @@ Newest first. `status` takes one value or a comma separated list (`status=open,p
 ### `POST /loans/{id}/cancel` → `200 LoanDetail`
 
 - Only an `open` loan without any returns, or a `settled` loan without returns (consumables only); otherwise `409`. `404` when missing.
-- Sets `status = cancelled`, which frees the returnable and serializable quantities; restores the consumable quantities taken at issue.
+- Sets `status = cancelled` and clears `settledAt`, which frees the returnable and serializable quantities; restores the consumable quantities taken at issue.
 - UI: "Anuluj wypożyczenie" on the loan detail, behind a confirmation.
 
 ### `GET /loans/overdue` → `OverdueLoan[]`
