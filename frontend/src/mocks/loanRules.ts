@@ -1,4 +1,5 @@
 import { getDaysBetween, getLocalIsoDate } from "../features/shared/dateFormat";
+import { getItemCode } from "../features/stock/stockList";
 import type { MockDb, MockLoan, MockLoanLine, MockUser } from "./db";
 
 type LoanStore = Pick<MockDb, "users" | "loans" | "loanLines" | "loanReturns" | "items" | "itemModels" | "units">;
@@ -59,6 +60,19 @@ export function hasReturnableLines(store: LoanStore, loanId: number): boolean {
   return store.loanLines
     .filter((loanLine) => loanLine.loanId === loanId)
     .some((loanLine) => toLoanLineResponse(store, loanLine).kind !== "consumable");
+}
+
+// Whether a line's item code, serial number or model name contains the text; the text is trimmed and lower-cased.
+export function doesLoanMatchItemQuery(store: LoanStore, loanId: number, itemQuery: string): boolean {
+  const queryText = itemQuery.trim().toLocaleLowerCase("pl-PL");
+  return store.loanLines
+    .filter((loanLine) => loanLine.loanId === loanId)
+    .map((loanLine) => toLoanLineResponse(store, loanLine))
+    .some((lineResponse) =>
+      [getItemCode(lineResponse), lineResponse.serialNumber ?? "", lineResponse.modelName].some((lineText) =>
+        lineText.toLocaleLowerCase("pl-PL").includes(queryText),
+      ),
+    );
 }
 
 // Whether the loan is still out after its due date; mirrors v_overdue_loans.

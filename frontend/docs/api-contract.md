@@ -357,9 +357,9 @@ Backed by tables `loans`, `loan_lines`, `loan_returns` (V6), the availability fu
 
 `qtyOutstanding` = `qtyIssued - qtyReturned`, `0` for consumables. `unitAllowsFraction` comes from the model's unit; the return form uses it to reject fractions.
 
-### `GET /loans?status=&borrowerId=&itemId=` → `LoanSummary[]`
+### `GET /loans?status=&borrowerId=&itemQuery=` → `LoanSummary[]`
 
-Newest first. `status` takes one value or a comma separated list (`status=open,partially_returned` feeds "Aktywne wypożyczenia" and its nav badge). `borrowerId` feeds the worker card on the new loan form (active and overdue counts). `itemId` takes one id or a comma separated list and keeps loans having a line for any of these items; the return page resolves an item code (`IT-0002`) or serial number to item ids from `GET /stock` and searches with it.
+Newest first. `status` takes one value or a comma separated list (`status=open,partially_returned` feeds "Aktywne wypożyczenia" and its nav badge). `borrowerId` feeds the worker card on the new loan form (active and overdue counts). `itemQuery` is a free text, trimmed and case-insensitive; it keeps loans having a line whose item code (`IT-0002`, `MT-0003`: `MT` for consumables, `IT` otherwise, id padded to 4), serial number or model name contains it. The return page sends it from its item search field.
 
 ### `GET /loans/{id}` → `LoanDetail`
 

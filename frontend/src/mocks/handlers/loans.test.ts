@@ -72,10 +72,19 @@ describe("mock loans", () => {
     expect((await apiFetch<LoanDetailResponse[]>("/loans?status=open,partially_returned")).map((loan) => loan.id)).toEqual([2, 1]);
   });
 
-  it("filters loans by the items on their lines", async () => {
-    expect((await apiFetch<LoanDetailResponse[]>("/loans?itemId=2")).map((loan) => loan.id)).toEqual([1]);
-    expect((await apiFetch<LoanDetailResponse[]>("/loans?itemId=1,2")).map((loan) => loan.id)).toEqual([2, 1]);
-    expect(await apiFetch<LoanDetailResponse[]>("/loans?itemId=3")).toEqual([]);
+  it("filters loans by item code, serial number or model name on any line, ignoring case", async () => {
+    const getLoanIds = async (itemQuery: string) =>
+      (await apiFetch<LoanDetailResponse[]>(`/loans?itemQuery=${encodeURIComponent(itemQuery)}`)).map((loan) => loan.id);
+    db.loanLines.push({ id: 3, loanId: 1, itemId: 3, qtyIssued: 1 });
+
+    expect(await getLoanIds("it-0002")).toEqual([1]);
+    expect(await getLoanIds(" MT-0003 ")).toEqual([1]);
+    expect(await getLoanIds("lt-2025")).toEqual([2]);
+    expect(await getLoanIds("drill")).toEqual([1]);
+    expect(await getLoanIds("work glo")).toEqual([1]);
+    expect(await getLoanIds("IT-000")).toEqual([2, 1]);
+    expect(await getLoanIds("nic-takiego")).toEqual([]);
+    expect(await getLoanIds("")).toEqual([2, 1]);
   });
 
   it("tells on each line whether its unit allows fractions", async () => {

@@ -2,7 +2,7 @@ import { http, HttpResponse, type RequestHandler } from "msw";
 import { getLocalIsoDate } from "../../features/shared/dateFormat";
 import { formatQuantity } from "../../features/shared/numberFormat";
 import { db, getNextId, type MockLoan, type MockLoanLine, type MockLoanReturn } from "../db";
-import { getOverdueLoans, getStatusAfterReturn, hasReturnableLines, toLoanDetail, toLoanLineResponse, toLoanSummary } from "../loanRules";
+import { doesLoanMatchItemQuery, getOverdueLoans, getStatusAfterReturn, hasReturnableLines, toLoanDetail, toLoanLineResponse, toLoanSummary } from "../loanRules";
 import { getAvailableQty } from "../stockRules";
 import { authorizeRoles } from "./auth";
 import { createBadRequest, readOptionalString, type RequestFields } from "./crud";
@@ -148,14 +148,13 @@ export const loanHandlers: RequestHandler[] = [
     const searchParams = new URL(request.url).searchParams;
     const statusFilter = searchParams.get("status")?.split(",").filter(Boolean) ?? [];
     const borrowerFilter = searchParams.get("borrowerId");
-    const itemFilter = searchParams.get("itemId")?.split(",").filter(Boolean).map(Number) ?? [];
+    const itemQuery = searchParams.get("itemQuery") ?? "";
     const matchingLoans = db.loans
       .filter(
         (loan) =>
           (statusFilter.length === 0 || statusFilter.includes(loan.status)) &&
           (!borrowerFilter || loan.borrowerId === Number(borrowerFilter)) &&
-          (itemFilter.length === 0 ||
-            db.loanLines.some((loanLine) => loanLine.loanId === loan.id && itemFilter.includes(loanLine.itemId))),
+          (itemQuery.trim() === "" || doesLoanMatchItemQuery(db, loan.id, itemQuery)),
       )
       .sort((leftLoan, rightLoan) => rightLoan.id - leftLoan.id);
     const now = new Date();
