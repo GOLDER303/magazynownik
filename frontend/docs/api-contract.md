@@ -56,7 +56,7 @@ The country code is checked on the frontend as exactly 2 letters and sent upper 
 
 ## Users (missing)
 
-Admin has full access. A warehouseman may only read workers (`GET /users?role=worker`, `GET /users/{id}` of a worker). Worker → `403`.
+Admin has full access. A warehouseman may only read workers and warehousemen (`GET /users?role=worker|warehouseman`, `GET /users/{id}` of such a user); history pages use the first for the worker picker and the second for the "Wykonał" filter. Worker → `403`.
 
 ### `UserResponse`
 
@@ -424,3 +424,59 @@ Mirrors `v_overdue_loans` in camelCase, most overdue first. Must be routed befor
 ### Hybrid mode note
 
 In `missing` mode loans live in the mock next to the mocked items and stock, so issuing, cancelling or returning changes the mocked availability only.
+
+## Operations (missing)
+
+Warehouseman only (`403` otherwise). A union of issued loan lines and registered returns, for "Operacje magazynowe" and the worker history.
+
+### `GET /operations?from=&to=&borrowerId=&performedById=&type=` → `Operation[]`
+
+```json
+{
+  "type": "issue",
+  "at": "2026-01-14T09:00:00",
+  "loanId": 2,
+  "itemId": 1,
+  "kind": "serializable",
+  "modelName": "Laptop",
+  "serialNumber": "SN-001",
+  "unitSymbol": "pcs",
+  "qty": 1,
+  "condition": null,
+  "performedBy": { "id": 1, "firstName": "Alex", "lastName": "Administrator" },
+  "borrower": { "id": 2, "firstName": "Wanda", "lastName": "Warehouse" }
+}
+```
+
+- `type` is `issue` or `return`. An issue row exists per loan line at `loans.issued_at`, performed by `issued_by`. A return row exists per `loan_returns` row at `returned_at`, performed by `received_by`, with `condition` (`ok|damaged|lost`); `condition` is absent for issues.
+- Issues of cancelled loans are left out; returns cannot exist for a cancelled loan.
+- `from` and `to` are `yyyy-mm-dd`, both inclusive, compared to the date part of `at`. All filters optional.
+- Sorted newest first by `at`.
+
+## Me (missing)
+
+For the signed in user; the worker pages use them.
+
+### `GET /me` → `UserResponse`
+
+Full own data including the nested address (no password). Any role.
+
+### `GET /me/loans` → `MyLoan[]`
+
+Worker only. Loans where the caller is the borrower, newest first: `LoanSummary` plus `lines` (same shape as in `LoanDetail`). Never contains another user's loans.
+
+### `POST /me/password` → `204`
+
+Any role. Body `{ "currentPassword": "...", "newPassword": "..." }`. `400` when `currentPassword` is wrong or `newPassword` is shorter than 8 characters. The frontend maps any `400` here to the field error "Nieprawidłowe obecne hasło" after validating the length locally.
+
+## Role matrix
+
+| Endpoint | admin | warehouseman | worker |
+| --- | --- | --- | --- |
+| `/auth/me`, `/me`, `POST /me/password` | yes | yes | yes |
+| `GET /me/loans` | no | no | yes |
+| `GET /stock`, `GET /categories` | no for `/stock` | yes | yes (read only) |
+| `/stock/low`, `/items`, `/loans/**`, `/operations` | no | yes | no (`403`) |
+| `GET /users` | yes | workers and warehousemen | no (`403`) |
+| `POST/PATCH/DELETE /users`, countries, cities, addresses | yes | no | no |
+| other dictionaries and sections (read) | yes | yes | `categories` only |
