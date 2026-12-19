@@ -33,10 +33,11 @@ function roundQuantity(quantity: number): number {
   return Math.round(quantity * 1000) / 1000;
 }
 
-// Status of a model: lent when nothing is available but some is out, below minimum when under the threshold.
+// Same precedence as the warehouse: lent, then below minimum, then out of stock.
 function getModelStatus(qtyAvailable: number, qtyOnLoan: number, minQuantity: number | null): ModelAvailability["status"] {
-  if (qtyAvailable <= 0) return qtyOnLoan > 0 ? "onLoan" : "outOfStock";
-  return minQuantity !== null && qtyAvailable < minQuantity ? "lowStock" : "available";
+  if (qtyAvailable <= 0 && qtyOnLoan > 0) return "onLoan";
+  if (minQuantity !== null && qtyAvailable < minQuantity) return "lowStock";
+  return qtyAvailable <= 0 ? "outOfStock" : "available";
 }
 
 // Sums active stock rows per model into one availability entry.

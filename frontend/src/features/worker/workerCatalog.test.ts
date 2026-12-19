@@ -49,7 +49,8 @@ describe("getModelAvailabilities", () => {
     ["available", { qtyAvailable: 2, qtyOnLoan: 0, minQuantity: 1 }],
     ["lowStock", { qtyAvailable: 2, qtyOnLoan: 0, minQuantity: 3 }],
     ["onLoan", { qtyAvailable: 0, qtyOnLoan: 2, minQuantity: 3 }],
-    ["outOfStock", { qtyAvailable: 0, qtyOnLoan: 0, minQuantity: 3 }],
+    ["lowStock", { qtyAvailable: 0, qtyOnLoan: 0, minQuantity: 5 }],
+    ["outOfStock", { qtyAvailable: 0, qtyOnLoan: 0, minQuantity: null }],
   ] as const)("gives status %s", (expectedStatus, overrides) => {
     const [modelAvailability] = getModelAvailabilities([createStockRow(overrides)]);
 
