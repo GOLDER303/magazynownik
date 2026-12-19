@@ -17,6 +17,7 @@ import {
 type ReturnLinesTableProps = {
   loanLines: LoanLine[];
   formLines: ReturnFormLines;
+  isReadOnly: boolean;
   onLineChange: (loanLineId: number, formLinePatch: Partial<ReturnFormLine>) => void;
 };
 
@@ -30,7 +31,7 @@ function formatLineQty(quantity: number, loanLine: LoanLine): string {
 }
 
 // Loan lines with the returned quantity, technical condition and resulting outcome per line.
-export function ReturnLinesTable({ loanLines, formLines, onLineChange }: ReturnLinesTableProps) {
+export function ReturnLinesTable({ loanLines, formLines, isReadOnly, onLineChange }: ReturnLinesTableProps) {
   const lineColumns: DataTableColumn<LoanLine>[] = [
     {
       key: "item",
@@ -58,6 +59,7 @@ export function ReturnLinesTable({ loanLines, formLines, onLineChange }: ReturnL
       render: (loanLine) => {
         if (loanLine.kind === "consumable") return <span className="text-xs text-muted">Materiał zużywalny — bez zwrotu</span>;
         if (loanLine.qtyOutstanding <= 0) return <span className="text-xs text-muted">Zwrócono w całości</span>;
+        if (isReadOnly) return "—";
         const formLine = getFormLine(formLines, loanLine.id);
         const qtyError = getReturnQtyError(formLine.qtyText, loanLine);
         return (
@@ -80,7 +82,7 @@ export function ReturnLinesTable({ loanLines, formLines, onLineChange }: ReturnL
       header: "Stan techniczny",
       className: "w-48",
       render: (loanLine) => {
-        if (loanLine.kind === "consumable" || loanLine.qtyOutstanding <= 0) return "—";
+        if (isReadOnly || loanLine.kind === "consumable" || loanLine.qtyOutstanding <= 0) return "—";
         const formLine = getFormLine(formLines, loanLine.id);
         return (
           <select
@@ -102,7 +104,7 @@ export function ReturnLinesTable({ loanLines, formLines, onLineChange }: ReturnL
       key: "result",
       header: "Rezultat",
       render: (loanLine) => {
-        const returnResult = loanLine.kind === "consumable" ? null : getReturnResult(getFormLine(formLines, loanLine.id));
+        const returnResult = isReadOnly || loanLine.kind === "consumable" ? null : getReturnResult(getFormLine(formLines, loanLine.id));
         return returnResult ? <StatusPill tone={RESULT_TONES[returnResult]}>{RETURN_RESULT_LABELS[returnResult]}</StatusPill> : "—";
       },
     },

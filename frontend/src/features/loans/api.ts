@@ -69,7 +69,7 @@ export type LoanReturnRequest = {
 export type LoanListParams = {
   status?: LoanStatus[];
   borrowerId?: number;
-  itemIds?: number[];
+  itemQuery?: string;
 };
 
 export type OverdueLoan = {
@@ -94,12 +94,12 @@ function getLoanListSearch(loanListParams: LoanListParams): string {
   const searchParams = new URLSearchParams();
   if (loanListParams.status?.length) searchParams.set("status", loanListParams.status.join(","));
   if (loanListParams.borrowerId !== undefined) searchParams.set("borrowerId", String(loanListParams.borrowerId));
-  if (loanListParams.itemIds?.length) searchParams.set("itemId", loanListParams.itemIds.join(","));
+  if (loanListParams.itemQuery?.trim()) searchParams.set("itemQuery", loanListParams.itemQuery.trim());
   const searchText = searchParams.toString();
   return searchText ? `?${searchText}` : "";
 }
 
-// Loans matching the status list and borrower.
+// Loans matching the status list, borrower and item text.
 export function useLoans(loanListParams: LoanListParams = {}, { isEnabled = true }: { isEnabled?: boolean } = {}) {
   return useQuery({
     queryKey: ["loans", "list", loanListParams],

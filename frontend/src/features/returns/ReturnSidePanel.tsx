@@ -16,7 +16,6 @@ type ReturnSidePanelProps = {
   returnedLineCount: number;
   canSubmit: boolean;
   isPending: boolean;
-  errorMessage: string | undefined;
   onLineChange: (loanLineId: number, formLinePatch: Partial<ReturnFormLine>) => void;
   onSubmit: () => void;
 };
@@ -53,7 +52,6 @@ export function ReturnSidePanel({
   returnedLineCount,
   canSubmit,
   isPending,
-  errorMessage,
   onLineChange,
   onSubmit,
 }: ReturnSidePanelProps) {
@@ -85,11 +83,6 @@ export function ReturnSidePanel({
             {returnedLineCount > 0 ? <LoanStatusPill displayStatus={predictedStatus} /> : "—"}
           </HeaderField>
         </dl>
-        {errorMessage && (
-          <p role="alert" className="mt-4 text-sm text-danger">
-            {errorMessage}
-          </p>
-        )}
         <Button className="mt-5 w-full" disabled={!canSubmit || isPending} onClick={onSubmit}>
           <Check aria-hidden="true" className="size-4" />
           Zatwierdź zwrot ({returnedLineCount} poz.)

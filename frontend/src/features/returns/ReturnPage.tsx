@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, CheckCircle2, Clock, History, Package, Search } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Check, CheckCircle2, Clock, History, Package, Search, XCircle } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { describeError } from "../../api/errors";
@@ -14,7 +14,7 @@ import { TextField } from "../../ui/TextField";
 import { useToast } from "../../ui/toastContext";
 import { formatDate, getDaysBetween, getDaysOverdueLabel, getLocalIsoDate } from "../shared/dateFormat";
 import { getFullName } from "../shared/personName";
-import { useStockRows } from "../stock/api";
+import { useDebouncedValue } from "../shared/useDebouncedValue";
 import { useActiveWorkers } from "../users/api";
 import { useLoan, useLoans, useReturnLoan, type LoanDetail, type LoanStatus, type LoanSummary } from "../loans/api";
 import { HeaderField } from "../loans/HeaderField";
@@ -32,7 +32,7 @@ import {
   type ReturnFormLines,
 } from "./returnForm";
 import { ReturnLinesTable } from "./ReturnLinesTable";
-import { filterLoansByDocument, getMatchingItemIds } from "./returnSearch";
+import { filterLoansByDocument } from "./returnSearch";
 import { ReturnSidePanel } from "./ReturnSidePanel";
 
 type ReturnSearch = {
@@ -48,6 +48,7 @@ type ReturnFormState = {
 
 const EMPTY_RETURN_SEARCH: ReturnSearch = { documentText: "", itemText: "", borrowerId: "" };
 const RETURNABLE_STATUSES: LoanStatus[] = ["open", "partially_returned"];
+const SEARCH_DEBOUNCE_MS = 300;
 
 const LINK_BUTTON_CLASS =
   "inline-flex items-center gap-2 rounded-lg border border-field-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-page";
@@ -65,24 +66,24 @@ function Card({ title, icon: Icon, children }: { title: string; icon: typeof Sea
   );
 }
 
-// Open loans matching the search: document number, item code or serial, and worker.
+// Whether any search field is filled.
+function hasSearchCriteria(returnSearch: ReturnSearch): boolean {
+  return returnSearch.itemText.trim() !== "" || returnSearch.documentText.trim() !== "" || returnSearch.borrowerId !== "";
+}
+
+// Open loans matching the search: document number, item text and worker.
 function useMatchingLoans(returnSearch: ReturnSearch) {
-  const stockRowsQuery = useStockRows();
-  const hasItemText = returnSearch.itemText.trim() !== "";
-  const itemIds = hasItemText ? getMatchingItemIds(stockRowsQuery.data ?? [], returnSearch.itemText) : undefined;
-  const hasCriteria = hasItemText || returnSearch.documentText.trim() !== "" || returnSearch.borrowerId !== "";
-  const isItemSearchEmpty = hasItemText && stockRowsQuery.isSuccess && itemIds?.length === 0;
+  const hasCriteria = hasSearchCriteria(returnSearch);
   const loansQuery = useLoans(
     {
       status: RETURNABLE_STATUSES,
       borrowerId: returnSearch.borrowerId ? Number(returnSearch.borrowerId) : undefined,
-      itemIds,
+      itemQuery: returnSearch.itemText,
     },
-    { isEnabled: hasCriteria && !isItemSearchEmpty && (!hasItemText || stockRowsQuery.isSuccess) },
+    { isEnabled: hasCriteria },
   );
-  const matchingLoans = isItemSearchEmpty ? [] : filterLoansByDocument(loansQuery.data ?? [], returnSearch.documentText);
-  const isSearching = !isItemSearchEmpty && (loansQuery.isFetching || (hasItemText && stockRowsQuery.isPending));
-  return { hasCriteria, matchingLoans, isSearching };
+  const matchingLoans = filterLoansByDocument(loansQuery.data ?? [], returnSearch.documentText);
+  return { hasCriteria, matchingLoans, isSearching: loansQuery.isFetching, loansError: loansQuery.error, refetchLoans: loansQuery.refetch };
 }
 
 // Selected loan's document number, worker, dates and status.
@@ -146,8 +147,11 @@ export function ReturnPage() {
   const [returnFormState, setReturnFormState] = useState<ReturnFormState>({ loanId: null, formLines: {} });
   const todayIsoDate = getLocalIsoDate(new Date());
 
+  const debouncedSearch = useDebouncedValue(returnSearch, SEARCH_DEBOUNCE_MS);
+  const isSearchSettled = hasSearchCriteria(returnSearch) ? debouncedSearch === returnSearch : true;
+  const activeSearch = hasSearchCriteria(returnSearch) ? debouncedSearch : EMPTY_RETURN_SEARCH;
   const pickedLoanId = Number(searchParams.get("loanId")) || null;
-  const { hasCriteria, matchingLoans, isSearching } = useMatchingLoans(returnSearch);
+  const { hasCriteria, matchingLoans, isSearching, loansError, refetchLoans } = useMatchingLoans(activeSearch);
   const isPickedLoanMatching = matchingLoans.some((loan) => loan.id === pickedLoanId);
   const selectedLoanId = !hasCriteria
     ? pickedLoanId
@@ -159,14 +163,23 @@ export function ReturnPage() {
   const loanQuery = useLoan(selectedLoanId ?? 0, { isEnabled: selectedLoanId !== null });
   const selectedLoan = selectedLoanId !== null ? loanQuery.data : undefined;
 
+  // Keeps the address on the selected loan once the search has settled.
+  useEffect(() => {
+    if (isSearchSettled && selectedLoanId !== null && selectedLoanId !== pickedLoanId) {
+      setSearchParams({ loanId: String(selectedLoanId) }, { replace: true });
+    }
+  }, [isSearchSettled, selectedLoanId, pickedLoanId, setSearchParams]);
+
   const formLines = returnFormState.loanId === selectedLoanId ? returnFormState.formLines : {};
   const loanLines = selectedLoan?.lines ?? [];
   const returnedLineCount = getReturnedLineCount(loanLines, formLines);
-  const canSubmit = selectedLoan !== undefined && canSubmitReturn(loanLines, formLines) && !returnLoanMutation.isPending;
+  const isReturnable = selectedLoan !== undefined && RETURNABLE_STATUSES.includes(selectedLoan.status);
+  const canSubmit = isReturnable && canSubmitReturn(loanLines, formLines) && !returnLoanMutation.isPending;
 
-  // Updates the search fields.
+  // Updates the search fields and drops the loan chosen through the address.
   function changeSearch(searchPatch: Partial<ReturnSearch>) {
     setReturnSearch({ ...returnSearch, ...searchPatch });
+    if (searchParams.has("loanId")) setSearchParams({}, { replace: true });
   }
 
   // Selects a loan by putting its id into the address.
@@ -209,7 +222,6 @@ export function ReturnPage() {
         409: "Dokument jest już rozliczony lub anulowany",
       })
     : undefined;
-  const isReturnable = selectedLoan !== undefined && RETURNABLE_STATUSES.includes(selectedLoan.status);
 
   return (
     <>
@@ -230,6 +242,11 @@ export function ReturnPage() {
           </>
         }
       />
+      {submitErrorMessage && (
+        <p role="alert" className="mb-4 text-sm text-danger">
+          {submitErrorMessage}
+        </p>
+      )}
       <div className="grid grid-cols-[minmax(0,1fr)_340px] items-start gap-5">
         <div className="flex flex-col gap-5">
           <Card title="Wyszukaj wypożyczenie" icon={Search}>
@@ -262,7 +279,9 @@ export function ReturnPage() {
                 </Select>
               </div>
               {hasCriteria && selectedLoanId === null && (
-                isSearching ? (
+                loansError ? (
+                  <ErrorState message={describeError(loansError)} onRetry={() => refetchLoans()} />
+                ) : isSearching || !isSearchSettled ? (
                   <div className="flex justify-center p-4">
                     <Spinner />
                   </div>
@@ -284,11 +303,15 @@ export function ReturnPage() {
                 />
               )}
               {selectedLoan && <SelectedLoanHeader loan={selectedLoan} todayIsoDate={todayIsoDate} />}
-              {selectedLoan?.status === "settled" && (
-                <div className="flex items-center justify-between gap-4 rounded-lg border border-line bg-[#e7f6ec] px-5 py-4 text-sm">
-                  <span className="flex items-center gap-2 font-semibold text-[#1e7b3c]">
-                    <CheckCircle2 aria-hidden="true" className="size-4" />
-                    Dokument rozliczony
+              {selectedLoan && !isReturnable && (
+                <div className="flex items-center justify-between gap-4 rounded-lg border border-line bg-page px-5 py-4 text-sm">
+                  <span className="flex items-center gap-2 font-semibold text-ink">
+                    {selectedLoan.status === "settled" ? (
+                      <CheckCircle2 aria-hidden="true" className="size-4 text-[#1e7b3c]" />
+                    ) : (
+                      <XCircle aria-hidden="true" className="size-4 text-danger" />
+                    )}
+                    {selectedLoan.status === "settled" ? "Dokument rozliczony" : "Dokument anulowany"}
                   </span>
                   <Link to={`/loans/${selectedLoan.id}`} className="font-semibold text-ink hover:text-accent">
                     Przejdź do dokumentu
@@ -300,7 +323,7 @@ export function ReturnPage() {
           {selectedLoan && (
             <>
               <Card title="Pozycje do rozliczenia" icon={Package}>
-                <ReturnLinesTable loanLines={loanLines} formLines={formLines} onLineChange={changeLine} />
+                <ReturnLinesTable loanLines={loanLines} formLines={formLines} isReadOnly={!isReturnable} onLineChange={changeLine} />
               </Card>
               <Card title="Wcześniejsze zwroty w tym dokumencie" icon={Clock}>
                 <EarlierReturnsTable loan={selectedLoan} />
@@ -318,7 +341,6 @@ export function ReturnPage() {
             returnedLineCount={returnedLineCount}
             canSubmit={canSubmit}
             isPending={returnLoanMutation.isPending}
-            errorMessage={submitErrorMessage}
             onLineChange={changeLine}
             onSubmit={submitReturn}
           />
