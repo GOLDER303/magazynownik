@@ -371,7 +371,7 @@ Newest first. `status` takes one value or a comma separated list (`status=open,p
 { "borrowerId": 3, "dueDate": "2026-12-24", "remarks": "Budowa B-04", "lines": [{ "itemId": 2, "qty": 1 }] }
 ```
 
-- `issuedBy` is the caller from the token; `issuedAt` is now; `status` is `open`.
+- `issuedBy` is the caller from the token; `issuedAt` is now; `status` is `open`, or `settled` with `settledAt = issuedAt` when no line is serializable or returnable (consumables only: nothing to return).
 - `dueDate` is optional in the DB but the UI always sends it.
 - `400`: missing `borrowerId`, inactive borrower, `dueDate` before today, empty `lines`, an item twice in `lines`, `qty ≤ 0`, more than 3 decimals, a fraction when the unit has `allowsFraction = false`, `qty ≠ 1` for a serializable item, withdrawn item (`isActive = false`).
 - `404`: unknown borrower or item.
@@ -381,7 +381,7 @@ Newest first. `status` takes one value or a comma separated list (`status=open,p
 
 ### `POST /loans/{id}/cancel` → `200 LoanDetail`
 
-- Only an `open` loan without any returns; otherwise `409`. `404` when missing.
+- Only an `open` loan without any returns, or a `settled` loan without returns (consumables only); otherwise `409`. `404` when missing.
 - Sets `status = cancelled`, which frees the returnable and serializable quantities; restores the consumable quantities taken at issue.
 - UI: "Anuluj wypożyczenie" on the loan detail, behind a confirmation.
 

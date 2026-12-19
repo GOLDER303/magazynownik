@@ -207,6 +207,28 @@ describe("NewLoanPage", () => {
     expect(stockRows?.find((stockRow) => stockRow.itemId === 2)?.qtyAvailable).toBe(2);
   });
 
+  it("settles a consumable-only loan at issue, keeps it out of the active count and allows cancelling it", async () => {
+    const { user } = renderNewLoanPage();
+    await pickWorker(user, "Wade", "Wade Worker");
+    setDueDate(getShiftedIsoDate(3));
+    await addItem(user, "gloves", "Work Gloves");
+
+    await user.click(getSubmitButton());
+
+    const loanNumber = `WYP/${new Date().getFullYear()}/0003`;
+    expect(await screen.findByRole("heading", { name: loanNumber })).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).getByText("Rozliczone")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Przyjmij zwrot" })).not.toBeInTheDocument();
+    const activeLoansLink = within(screen.getByRole("complementary")).getByRole("link", { name: /Aktywne wypożyczenia/ });
+    await waitFor(() => expect(within(activeLoansLink).getByLabelText("Liczba aktywnych wypożyczeń: 2")).toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: "Anuluj wypożyczenie" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Anuluj wypożyczenie" }));
+
+    expect(await within(screen.getByRole("main")).findByText("Anulowane")).toBeInTheDocument();
+    expect(db.items[2].quantity).toBe(3);
+  });
+
   it("shows a server availability conflict once on its row and refetches stock", async () => {
     const { user } = renderNewLoanPage();
     await pickWorker(user, "Wade", "Wade Worker");

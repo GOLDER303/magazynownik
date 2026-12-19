@@ -78,7 +78,7 @@ function LoanDetailView({ loan }: { loan: LoanDetail }) {
   const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const loanNumber = getLoanNumber(loan);
   const displayStatus = getLoanDisplayStatus(loan, getLocalIsoDate(new Date()));
-  const canCancel = loan.status === "open" && loan.returns.length === 0;
+  const canCancel = (loan.status === "open" || loan.status === "settled") && loan.returns.length === 0;
   const canReturn = loan.status === "open" || loan.status === "partially_returned";
 
   // Opens the cancel dialog without an error of an earlier attempt.

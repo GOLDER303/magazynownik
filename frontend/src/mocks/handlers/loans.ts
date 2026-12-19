@@ -2,7 +2,7 @@ import { http, HttpResponse, type RequestHandler } from "msw";
 import { getLocalIsoDate } from "../../features/shared/dateFormat";
 import { formatQuantity } from "../../features/shared/numberFormat";
 import { db, getNextId, type MockLoan, type MockLoanLine, type MockLoanReturn } from "../db";
-import { getOverdueLoans, getStatusAfterReturn, toLoanDetail, toLoanLineResponse, toLoanSummary } from "../loanRules";
+import { getOverdueLoans, getStatusAfterReturn, hasReturnableLines, toLoanDetail, toLoanLineResponse, toLoanSummary } from "../loanRules";
 import { getAvailableQty } from "../stockRules";
 import { authorizeRoles } from "./auth";
 import { createBadRequest, readOptionalString, type RequestFields } from "./crud";
@@ -210,6 +210,10 @@ export const loanHandlers: RequestHandler[] = [
       db.loanLines.push(createdLine);
       shiftConsumableQuantity(createdLine, -1);
     }
+    if (!hasReturnableLines(db, createdLoan.id)) {
+      createdLoan.status = "settled";
+      createdLoan.settledAt = createdLoan.issuedAt;
+    }
     return HttpResponse.json(toLoanDetail(db, createdLoan, now), { status: 201 });
   }),
   http.post(getApiUrl("/loans/:id/cancel"), ({ request, params }) => {
@@ -217,7 +221,9 @@ export const loanHandlers: RequestHandler[] = [
     if (requestUser instanceof Response) return requestUser;
     const storedLoan = db.loans.find((loan) => loan.id === Number(params.id));
     if (!storedLoan) return createErrorResponse(404, "Not Found", "Loan not found");
-    if (storedLoan.status !== "open") return createErrorResponse(409, "Conflict", "Only an open loan can be cancelled");
+    if (storedLoan.status !== "open" && storedLoan.status !== "settled") {
+      return createErrorResponse(409, "Conflict", "Only an open loan can be cancelled");
+    }
     const loanLines = db.loanLines.filter((loanLine) => loanLine.loanId === storedLoan.id);
     const loanLineIds = new Set(loanLines.map((loanLine) => loanLine.id));
     if (db.loanReturns.some((loanReturn) => loanLineIds.has(loanReturn.loanLineId))) {

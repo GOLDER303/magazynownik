@@ -76,14 +76,14 @@ describe("LoanDetailPage", () => {
   it("refetches the loan on a cancel conflict so the cancel button disappears", async () => {
     const { user } = renderLoanDetail(2);
     await user.click(await screen.findByRole("button", { name: "Anuluj wypożyczenie" }));
-    db.loans[1].status = "settled";
+    db.loans[1].status = "cancelled";
 
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Anuluj wypożyczenie" }));
 
     expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent(
       "Można anulować tylko otwarte wypożyczenie bez zwrotów",
     );
-    await waitFor(() => expect(screen.getByText("Rozliczone")).toBeInTheDocument());
+    await waitFor(() => expect(within(screen.getByRole("main")).getByText("Anulowane")).toBeInTheDocument());
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Anuluj" }));
     expect(screen.queryByRole("button", { name: "Anuluj wypożyczenie" })).not.toBeInTheDocument();
   });

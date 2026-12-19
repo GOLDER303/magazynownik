@@ -54,6 +54,13 @@ export function getStatusAfterReturn(store: LoanStore, loanId: number): "partial
   return loanLines.every((loanLine) => loanLine.qtyOutstanding <= 0) ? "settled" : "partially_returned";
 }
 
+// Whether any line of the loan is returnable; a loan of consumables only has none.
+export function hasReturnableLines(store: LoanStore, loanId: number): boolean {
+  return store.loanLines
+    .filter((loanLine) => loanLine.loanId === loanId)
+    .some((loanLine) => toLoanLineResponse(store, loanLine).kind !== "consumable");
+}
+
 // Whether the loan is still out after its due date; mirrors v_overdue_loans.
 export function isLoanOverdue(loan: MockLoan, now: Date): boolean {
   return OUTSTANDING_LOAN_STATUSES.has(loan.status) && loan.dueDate !== null && loan.dueDate < getLocalIsoDate(now);

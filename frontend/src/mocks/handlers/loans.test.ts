@@ -23,6 +23,7 @@ type LoanDetailResponse = {
   borrower: { id: number; firstName: string; lastName: string; contactNumber: string | null };
   issuedAt: string;
   dueDate: string | null;
+  settledAt: string | null;
   status: string;
   remarks: string | null;
   lineCount: number;
@@ -171,6 +172,44 @@ describe("mock loans", () => {
     expect(cancelledLoan.status).toBe("cancelled");
     expect(db.items[2].quantity).toBe(3);
     expect(getAvailableQty(db, 2)).toBe(3);
+  });
+
+  it("settles a consumable-only loan at issue", async () => {
+    const createdLoan = await createLoan({ borrowerId: 3, dueDate: getShiftedIsoDate(1), lines: [{ itemId: 3, qty: 2 }] });
+
+    expect(createdLoan.status).toBe("settled");
+    expect(createdLoan.settledAt).toBe(createdLoan.issuedAt);
+    expect(createdLoan.isOverdue).toBe(false);
+    expect((await apiFetch<LoanDetailResponse[]>("/loans?status=open,partially_returned")).map((loan) => loan.id)).toEqual([2, 1]);
+  });
+
+  it("keeps a loan with a returnable line open", async () => {
+    const createdLoan = await createLoan({
+      borrowerId: 3,
+      dueDate: getShiftedIsoDate(1),
+      lines: [
+        { itemId: 2, qty: 1 },
+        { itemId: 3, qty: 1 },
+      ],
+    });
+
+    expect(createdLoan).toMatchObject({ status: "open", settledAt: null });
+  });
+
+  it("cancels a settled consumable-only loan and restores the stock", async () => {
+    const createdLoan = await createLoan({ borrowerId: 3, dueDate: getShiftedIsoDate(1), lines: [{ itemId: 3, qty: 2 }] });
+    expect(db.items[2].quantity).toBe(1);
+
+    const cancelledLoan = await cancelLoan(createdLoan.id);
+
+    expect(cancelledLoan.status).toBe("cancelled");
+    expect(db.items[2].quantity).toBe(3);
+  });
+
+  it("refuses to cancel a settled loan that has returns", async () => {
+    db.loans[1].status = "settled";
+    db.loanReturns.push({ ...db.loanReturns[0], id: 9, loanLineId: db.loanLines[1].id });
+    await expect(cancelLoan(2)).rejects.toMatchObject({ status: 409 });
   });
 
   it("refuses to cancel a loan with returns or not open", async () => {
