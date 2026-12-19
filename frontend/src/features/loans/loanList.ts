@@ -1,4 +1,4 @@
-import type { LoanStatus, LoanSummary } from "./api";
+import type { LoanStatus, LoanSummary, ReturnCondition } from "./api";
 
 export type LoanDisplayStatus = LoanStatus | "overdue";
 
@@ -13,6 +13,12 @@ export const LOAN_STATUS_LABELS: Record<LoanDisplayStatus, string> = {
   settled: "Rozliczone",
   cancelled: "Anulowane",
   overdue: "Przeterminowane",
+};
+
+export const RETURN_CONDITION_LABELS: Record<ReturnCondition, string> = {
+  ok: "Sprawny",
+  damaged: "Uszkodzony",
+  lost: "Zagubiony",
 };
 
 export const EMPTY_LOAN_FILTERS: LoanFilters = { searchText: "", displayStatus: "" };

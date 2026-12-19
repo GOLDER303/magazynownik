@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Undo2, XCircle } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router";
 import { ApiError } from "../../api/client";
 import { describeError } from "../../api/errors";
@@ -17,32 +17,13 @@ import { formatQuantity } from "../shared/numberFormat";
 import { getFullName } from "../shared/personName";
 import { getItemCode } from "../stock/stockList";
 import { useCancelLoan, useLoan, type LoanDetail, type LoanLine, type LoanReturn } from "./api";
+import { HeaderField } from "./HeaderField";
 import { getLoanDisplayStatus, getLoanNumber } from "./loanList";
 import { LoanStatusPill } from "./LoanStatusPill";
-
-const RETURN_CONDITION_LABELS: Record<LoanReturn["condition"], string> = {
-  ok: "Sprawny",
-  damaged: "Uszkodzony",
-  lost: "Zagubiony",
-};
+import { ReturnConditionPill } from "./ReturnConditionPill";
 
 const LINK_BUTTON_CLASS =
   "inline-flex items-center gap-2 rounded-lg border border-field-line bg-white px-4 py-2 text-sm font-semibold text-ink hover:bg-page";
-
-// One label and value of the document header.
-function HeaderField({ label, children }: { label: string; children: ReactNode }) {
-  const labelId = useId();
-  return (
-    <div>
-      <dt id={labelId} className="text-xs text-muted">
-        {label}
-      </dt>
-      <dd aria-labelledby={labelId} className="mt-1 text-sm font-semibold text-ink">
-        {children}
-      </dd>
-    </div>
-  );
-}
 
 // Card with a title above a table.
 function TableCard({ title, children }: { title: string; children: ReactNode }) {
@@ -83,7 +64,7 @@ function getReturnColumns(loanLines: LoanLine[]): DataTableColumn<LoanReturn>[] 
       header: "Ilość",
       render: (loanReturn) => `${formatQuantity(loanReturn.qty)} ${getLine(loanReturn)?.unitSymbol ?? ""}`,
     },
-    { key: "condition", header: "Stan", render: (loanReturn) => RETURN_CONDITION_LABELS[loanReturn.condition] },
+    { key: "condition", header: "Stan", render: (loanReturn) => <ReturnConditionPill condition={loanReturn.condition} /> },
     { key: "receivedBy", header: "Przyjął", render: (loanReturn) => getFullName(loanReturn.receivedBy) },
     { key: "comment", header: "Komentarz", render: (loanReturn) => loanReturn.comment ?? "—" },
   ];
