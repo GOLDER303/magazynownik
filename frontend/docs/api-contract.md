@@ -475,8 +475,11 @@ Any role. Body `{ "currentPassword": "...", "newPassword": "..." }`. `400` when 
 | --- | --- | --- | --- |
 | `/auth/me`, `/me`, `POST /me/password` | yes | yes | yes |
 | `GET /me/loans` | no | no | yes |
-| `GET /stock`, `GET /categories` | no for `/stock` | yes | yes (read only) |
+| `GET /stock` | no | yes | yes (read only) |
 | `/stock/low`, `/items`, `/loans/**`, `/operations` | no | yes | no (`403`) |
 | `GET /users` | yes | workers and warehousemen | no (`403`) |
 | `POST/PATCH/DELETE /users`, countries, cities, addresses | yes | no | no |
-| other dictionaries and sections (read) | yes | yes | `categories` only |
+| `POST/PATCH/DELETE` units, categories, section types, item models, sections | no | yes | no |
+| countries, cities, addresses (read) | yes | no (`403`) | no (`403`) |
+| units, section types, item models, sections (read) | no (`403`) | yes | no (`403`) |
+| `GET /categories` | no (`403`) | yes | yes |

@@ -3,6 +3,10 @@ import { apiFetch } from "../../api/client";
 import { setToken } from "../../api/token";
 import { createFakeJwt } from "../jwt";
 
+function signInAs(login: string) {
+  setToken(createFakeJwt(login, Math.floor(Date.now() / 1000) + 3600), false);
+}
+
 type CountryResponse = { id: number; code: string; name: string };
 type CityResponse = { id: number; country: CountryResponse; name: string };
 type AddressResponse = { id: number; city: CityResponse; postalCode: string; buildingNumber: string };
@@ -82,5 +86,26 @@ describe("mock dictionary handlers", () => {
 
     await expect(apiFetch(`/cities/${createdCity.id}`, { method: "DELETE" })).resolves.toBeUndefined();
     await expect(apiFetch(`/cities/${createdCity.id}`)).rejects.toMatchObject({ status: 404 });
+  });
+
+  describe("read roles", () => {
+    it("lets a worker read categories only", async () => {
+      signInAs("worker");
+
+      await expect(apiFetch("/categories")).resolves.toBeDefined();
+      for (const path of ["/addresses", "/sections", "/units", "/countries", "/cities", "/section-types", "/item-models"]) {
+        await expect(apiFetch(path)).rejects.toMatchObject({ status: 403 });
+      }
+    });
+
+    it("keeps countries, cities and addresses to the admin", async () => {
+      signInAs("warehouseman");
+
+      await expect(apiFetch("/addresses")).rejects.toMatchObject({ status: 403 });
+      await expect(apiFetch("/units")).resolves.toBeDefined();
+      signInAs("admin");
+      await expect(apiFetch("/addresses")).resolves.toBeDefined();
+      await expect(apiFetch("/units")).rejects.toMatchObject({ status: 403 });
+    });
   });
 });

@@ -20,6 +20,8 @@ function toSectionResponse(section: MockSection) {
 
 export const sectionHandlers = createCrudHandlers<MockSection>({
   path: "/sections",
+  readRoles: ["warehouseman"],
+  writeRoles: ["warehouseman"],
   getRecords: () => db.sections,
   toResponse: toSectionResponse,
   notFoundMessage: "Section not found",

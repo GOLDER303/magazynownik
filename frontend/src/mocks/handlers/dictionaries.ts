@@ -44,6 +44,8 @@ export function buildAddressFields(fields: RequestFields): Omit<MockAddress, "id
 
 const countryHandlers = createCrudHandlers<MockCountry>({
   path: "/countries",
+  readRoles: ["admin"],
+  writeRoles: ["admin"],
   getRecords: () => db.countries,
   toResponse: toCountryResponse,
   notFoundMessage: "Country not found",
@@ -63,6 +65,8 @@ const countryHandlers = createCrudHandlers<MockCountry>({
 
 const cityHandlers = createCrudHandlers<MockCity>({
   path: "/cities",
+  readRoles: ["admin"],
+  writeRoles: ["admin"],
   getRecords: () => db.cities,
   toResponse: toCityResponse,
   notFoundMessage: "City not found",
@@ -83,6 +87,8 @@ const cityHandlers = createCrudHandlers<MockCity>({
 
 const addressHandlers = createCrudHandlers<MockAddress>({
   path: "/addresses",
+  readRoles: ["admin"],
+  writeRoles: ["admin"],
   getRecords: () => db.addresses,
   toResponse: toAddressResponse,
   notFoundMessage: "Address not found",

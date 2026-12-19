@@ -1,12 +1,15 @@
 import { http, HttpResponse, type JsonBodyType, type RequestHandler } from "msw";
+import type { Role } from "../../auth/roles";
 import { getNextId } from "../db";
-import { getRequestUser } from "./auth";
+import { authorizeRoles } from "./auth";
 import { createErrorResponse, getApiUrl } from "./http";
 
 export type RequestFields = Record<string, unknown>;
 
 type CrudHandlerConfig<TRecord extends { id: number }> = {
   path: string;
+  readRoles: Role[];
+  writeRoles: Role[];
   getRecords: () => TRecord[];
   toResponse: (record: TRecord) => JsonBodyType;
   // Validates create fields or patch fields merged onto the stored record.
@@ -56,20 +59,22 @@ export function createCrudHandlers<TRecord extends { id: number }>(config: CrudH
   const itemUrl = `${collectionUrl}/:id`;
   const findRecord = (idParam: unknown) => config.getRecords().find((record) => record.id === Number(idParam));
   const createNotFoundResponse = () => createErrorResponse(404, "Not Found", config.notFoundMessage);
-  const createUnauthorizedResponse = () => createErrorResponse(401, "Unauthorized");
 
   return [
     http.get(collectionUrl, ({ request }) => {
-      if (!getRequestUser(request)) return createUnauthorizedResponse();
+      const readUser = authorizeRoles(request, config.readRoles);
+      if (readUser instanceof Response) return readUser;
       return HttpResponse.json(config.getRecords().map(config.toResponse));
     }),
     http.get(itemUrl, ({ request, params }) => {
-      if (!getRequestUser(request)) return createUnauthorizedResponse();
+      const readUser = authorizeRoles(request, config.readRoles);
+      if (readUser instanceof Response) return readUser;
       const storedRecord = findRecord(params.id);
       return storedRecord ? HttpResponse.json(config.toResponse(storedRecord)) : createNotFoundResponse();
     }),
     http.post(collectionUrl, async ({ request }) => {
-      if (!getRequestUser(request)) return createUnauthorizedResponse();
+      const writeUser = authorizeRoles(request, config.writeRoles);
+      if (writeUser instanceof Response) return writeUser;
       const recordFields = config.buildRecord((await request.json()) as RequestFields, undefined);
       if (recordFields instanceof Response) return recordFields;
       const createdRecord = { ...recordFields, id: getNextId(config.getRecords()) } as TRecord;
@@ -77,7 +82,8 @@ export function createCrudHandlers<TRecord extends { id: number }>(config: CrudH
       return HttpResponse.json(config.toResponse(createdRecord), { status: 201 });
     }),
     http.patch(itemUrl, async ({ request, params }) => {
-      if (!getRequestUser(request)) return createUnauthorizedResponse();
+      const writeUser = authorizeRoles(request, config.writeRoles);
+      if (writeUser instanceof Response) return writeUser;
       const storedRecord = findRecord(params.id);
       if (!storedRecord) return createNotFoundResponse();
       const patchFields = getDefinedFields((await request.json()) as RequestFields);
@@ -87,7 +93,8 @@ export function createCrudHandlers<TRecord extends { id: number }>(config: CrudH
       return HttpResponse.json(config.toResponse(storedRecord));
     }),
     http.delete(itemUrl, ({ request, params }) => {
-      if (!getRequestUser(request)) return createUnauthorizedResponse();
+      const writeUser = authorizeRoles(request, config.writeRoles);
+      if (writeUser instanceof Response) return writeUser;
       const storedRecord = findRecord(params.id);
       if (!storedRecord) return createNotFoundResponse();
       const conflictMessage = config.getDeleteConflict?.(storedRecord);

@@ -30,6 +30,8 @@ function isCategoryWithin(startCategoryId: number, ancestorId: number): boolean 
 
 const unitHandlers = createCrudHandlers<MockUnit>({
   path: "/units",
+  readRoles: ["warehouseman"],
+  writeRoles: ["warehouseman"],
   getRecords: () => db.units,
   toResponse: toIdentityResponse,
   notFoundMessage: "Unit not found",
@@ -53,6 +55,8 @@ const unitHandlers = createCrudHandlers<MockUnit>({
 
 const categoryHandlers = createCrudHandlers<MockCategory>({
   path: "/categories",
+  readRoles: ["warehouseman", "worker"],
+  writeRoles: ["warehouseman"],
   getRecords: () => db.categories,
   toResponse: toIdentityResponse,
   notFoundMessage: "Category not found",
@@ -83,6 +87,8 @@ const categoryHandlers = createCrudHandlers<MockCategory>({
 
 const sectionTypeHandlers = createCrudHandlers<MockSectionType>({
   path: "/section-types",
+  readRoles: ["warehouseman"],
+  writeRoles: ["warehouseman"],
   getRecords: () => db.sectionTypes,
   toResponse: toIdentityResponse,
   notFoundMessage: "Section type not found",
@@ -125,6 +131,8 @@ function readReferenceId(fields: RequestFields, key: string, records: { id: numb
 
 const itemModelHandlers = createCrudHandlers<MockItemModel>({
   path: "/item-models",
+  readRoles: ["warehouseman"],
+  writeRoles: ["warehouseman"],
   getRecords: () => db.itemModels,
   toResponse: toIdentityResponse,
   notFoundMessage: "Item model not found",
