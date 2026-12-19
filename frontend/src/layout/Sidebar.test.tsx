@@ -37,7 +37,7 @@ describe("Sidebar", () => {
     renderWithProviders(<AppRoutes />, { route: "/loans/overdue", as: "warehouseman" });
     const sidebar = await findSidebar();
 
-    expect(within(sidebar).getByRole("link", { name: "Przeterminowane" })).toHaveAttribute("aria-current", "page");
+    expect(within(sidebar).getByRole("link", { name: /^Przeterminowane/ })).toHaveAttribute("aria-current", "page");
     expect(within(sidebar).getByRole("link", { name: "Nowe wypożyczenie" })).not.toHaveAttribute("aria-current");
   });
 
