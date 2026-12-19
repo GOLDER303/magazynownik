@@ -1,4 +1,4 @@
-import { useActiveLoans } from "../features/loans/api";
+import { useActiveLoans, useOverdueLoans } from "../features/loans/api";
 import { useLowStock } from "../features/stock/api";
 import type { NavBadgeKind } from "./navigation";
 
@@ -27,6 +27,12 @@ function ActiveLoansBadge() {
   return <CountBadge count={activeLoansQuery.data?.length} label="Liczba aktywnych wypożyczeń" />;
 }
 
+// Number of unsettled loans past their due date.
+function OverdueLoansBadge() {
+  const overdueLoansQuery = useOverdueLoans();
+  return <CountBadge count={overdueLoansQuery.data?.length} label="Liczba przeterminowanych wypożyczeń" />;
+}
+
 // Counter of the given kind shown in a nav link.
 export function NavBadge({ badgeKind }: { badgeKind: NavBadgeKind }) {
   switch (badgeKind) {
@@ -34,5 +40,7 @@ export function NavBadge({ badgeKind }: { badgeKind: NavBadgeKind }) {
       return <LowStockBadge />;
     case "activeLoans":
       return <ActiveLoansBadge />;
+    case "overdueLoans":
+      return <OverdueLoansBadge />;
   }
 }
