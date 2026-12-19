@@ -21,6 +21,7 @@ import { OperationsPage } from "../features/history/OperationsPage";
 import { WorkerHistoryPage } from "../features/history/WorkerHistoryPage";
 import { DashboardPage } from "../features/dashboard/DashboardPage";
 import { WorkerCatalogPage } from "../features/worker/WorkerCatalogPage";
+import { MyLoansPage } from "../features/worker/MyLoansPage";
 import { UsersPage } from "../features/users/UsersPage";
 import { PlaceholderPage } from "../layout/PlaceholderPage";
 
@@ -32,6 +33,7 @@ const PAGE_ELEMENTS: Record<string, ReactElement> = {
   "/admin/addresses": <AddressesPage />,
   "/warehouse/dashboard": <DashboardPage />,
   "/catalog": <WorkerCatalogPage />,
+  "/my-loans": <MyLoansPage />,
   "/warehouse/models": <CatalogDictPage />,
   "/warehouse/sections": <SectionsPage />,
   "/warehouse/catalog": <CatalogPage />,
