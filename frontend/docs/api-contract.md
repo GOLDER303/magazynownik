@@ -343,7 +343,7 @@ Backed by tables `loans`, `loan_lines`, `loan_returns` (V6), the availability fu
   "lines": [
     {
       "id": 1, "itemId": 2, "itemModelId": 2, "modelName": "Cordless Drill", "serialNumber": null,
-      "kind": "returnable", "unitSymbol": "pcs", "qtyIssued": 2, "qtyReturned": 1, "qtyOutstanding": 1
+      "kind": "returnable", "unitSymbol": "pcs", "unitAllowsFraction": false, "qtyIssued": 2, "qtyReturned": 1, "qtyOutstanding": 1
     }
   ],
   "returns": [
@@ -355,11 +355,11 @@ Backed by tables `loans`, `loan_lines`, `loan_returns` (V6), the availability fu
 }
 ```
 
-`qtyOutstanding` = `qtyIssued - qtyReturned`, `0` for consumables.
+`qtyOutstanding` = `qtyIssued - qtyReturned`, `0` for consumables. `unitAllowsFraction` comes from the model's unit; the return form uses it to reject fractions.
 
-### `GET /loans?status=&borrowerId=` → `LoanSummary[]`
+### `GET /loans?status=&borrowerId=&itemId=` → `LoanSummary[]`
 
-Newest first. `status` takes one value or a comma separated list (`status=open,partially_returned` feeds "Aktywne wypożyczenia" and its nav badge). `borrowerId` feeds the worker card on the new loan form (active and overdue counts).
+Newest first. `status` takes one value or a comma separated list (`status=open,partially_returned` feeds "Aktywne wypożyczenia" and its nav badge). `borrowerId` feeds the worker card on the new loan form (active and overdue counts). `itemId` takes one id or a comma separated list and keeps loans having a line for any of these items; the return page resolves an item code (`IT-0002`) or serial number to item ids from `GET /stock` and searches with it.
 
 ### `GET /loans/{id}` → `LoanDetail`
 
@@ -385,6 +385,42 @@ Newest first. `status` takes one value or a comma separated list (`status=open,p
 - Sets `status = cancelled`, which frees the returnable and serializable quantities; restores the consumable quantities taken at issue.
 - UI: "Anuluj wypożyczenie" on the loan detail, behind a confirmation.
 
+### `GET /loans/overdue` → `OverdueLoan[]`
+
+Mirrors `v_overdue_loans` in camelCase, most overdue first. Must be routed before `GET /loans/{id}`.
+
+```json
+{
+  "loanId": 1, "status": "partially_returned", "issuedAt": "2026-01-05T09:00:00", "dueDate": "2026-01-12",
+  "daysOverdue": 340, "borrowerId": 3, "borrowerFirstName": "Wade", "borrowerLastName": "Worker",
+  "borrowerContact": "+49100100102", "issuedByName": "Alex Administrator", "openLines": 1
+}
+```
+
+- Only `open`/`partially_returned` loans with `dueDate` set and before today; a loan due today is not overdue.
+- `daysOverdue` = `CURRENT_DATE - due_date`.
+- `openLines`: non-consumable lines with `qtyIssued > SUM(returns.qty)`.
+- Feeds "Przeterminowane" and its nav badge.
+
+### `POST /loans/{id}/returns` → `201 LoanDetail`
+
+```json
+{ "returns": [{ "loanLineId": 1, "qty": 1, "condition": "damaged", "comment": "Pęknięta obudowa" }] }
+```
+
+- `condition`: `ok | damaged | lost` (default `ok`). `comment` optional; the UI requires it for `damaged` and `lost` (defect protocol).
+- `receivedBy` is the caller from the token; `returnedAt` is now.
+- `400`: empty `returns`, a line twice, a line of another loan, a consumable line, `qty ≤ 0`, more than 3 decimals, a fraction when the unit has `allowsFraction = false`, `qty` above the line's `qtyOutstanding`.
+- `404` when the loan is missing; `409` when it is `settled` or `cancelled`.
+- Status after the return: `settled` with `settledAt = now` when every non-consumable line has `qtyOutstanding = 0`, otherwise `partially_returned`.
+- Stock effects (bump `items.version`):
+  - `ok`: nothing; the piece is available again because the loan line is no longer outstanding.
+  - `damaged` / `lost` on a returnable or consumable-unit item: `items.quantity -= qty` (not below 0).
+  - `damaged` on a serializable item: `isActive = false` (withdrawn, "Wycofany"), quantity stays 1.
+  - `lost` on a serializable item: `isActive = false` and `quantity = 0`.
+- The whole request is one transaction.
+- UI: "Rejestracja zwrotu" at `/loans/return` (`?loanId=` preselects); after success it reloads loans, stock, low stock, items, overdue and operations.
+
 ### Hybrid mode note
 
-In `missing` mode loans live in the mock next to the mocked items and stock, so issuing or cancelling changes the mocked availability only.
+In `missing` mode loans live in the mock next to the mocked items and stock, so issuing, cancelling or returning changes the mocked availability only.
