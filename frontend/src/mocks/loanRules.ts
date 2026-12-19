@@ -41,6 +41,7 @@ export function toLoanLineResponse(store: LoanStore, loanLine: MockLoanLine) {
     serialNumber: item?.serialNumber ?? null,
     kind,
     unitSymbol: unit?.symbol ?? "",
+    unitAllowsFraction: unit?.allowsFraction ?? false,
     qtyIssued: loanLine.qtyIssued,
     qtyReturned,
     qtyOutstanding: kind === "consumable" ? 0 : roundQuantity(loanLine.qtyIssued - qtyReturned),

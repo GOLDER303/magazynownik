@@ -148,11 +148,14 @@ export const loanHandlers: RequestHandler[] = [
     const searchParams = new URL(request.url).searchParams;
     const statusFilter = searchParams.get("status")?.split(",").filter(Boolean) ?? [];
     const borrowerFilter = searchParams.get("borrowerId");
+    const itemFilter = searchParams.get("itemId")?.split(",").filter(Boolean).map(Number) ?? [];
     const matchingLoans = db.loans
       .filter(
         (loan) =>
           (statusFilter.length === 0 || statusFilter.includes(loan.status)) &&
-          (!borrowerFilter || loan.borrowerId === Number(borrowerFilter)),
+          (!borrowerFilter || loan.borrowerId === Number(borrowerFilter)) &&
+          (itemFilter.length === 0 ||
+            db.loanLines.some((loanLine) => loanLine.loanId === loan.id && itemFilter.includes(loanLine.itemId))),
       )
       .sort((leftLoan, rightLoan) => rightLoan.id - leftLoan.id);
     const now = new Date();

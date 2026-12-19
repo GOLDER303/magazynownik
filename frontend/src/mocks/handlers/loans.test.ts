@@ -71,6 +71,18 @@ describe("mock loans", () => {
     expect((await apiFetch<LoanDetailResponse[]>("/loans?status=open,partially_returned")).map((loan) => loan.id)).toEqual([2, 1]);
   });
 
+  it("filters loans by the items on their lines", async () => {
+    expect((await apiFetch<LoanDetailResponse[]>("/loans?itemId=2")).map((loan) => loan.id)).toEqual([1]);
+    expect((await apiFetch<LoanDetailResponse[]>("/loans?itemId=1,2")).map((loan) => loan.id)).toEqual([2, 1]);
+    expect(await apiFetch<LoanDetailResponse[]>("/loans?itemId=3")).toEqual([]);
+  });
+
+  it("tells on each line whether its unit allows fractions", async () => {
+    const loanDetail = await apiFetch<LoanDetailResponse>("/loans/1");
+
+    expect(loanDetail.lines[0]).toMatchObject({ unitAllowsFraction: false });
+  });
+
   it("returns loan detail with outstanding quantities and returns", async () => {
     const loanDetail = await apiFetch<LoanDetailResponse>("/loans/1");
 
