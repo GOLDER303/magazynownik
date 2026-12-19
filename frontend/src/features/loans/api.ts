@@ -32,16 +32,19 @@ export type LoanLine = {
   serialNumber: string | null;
   kind: ItemKind;
   unitSymbol: string;
+  unitAllowsFraction: boolean;
   qtyIssued: number;
   qtyReturned: number;
   qtyOutstanding: number;
 };
 
+export type ReturnCondition = "ok" | "damaged" | "lost";
+
 export type LoanReturn = {
   id: number;
   loanLineId: number;
   qty: number;
-  condition: "ok" | "damaged" | "lost";
+  condition: ReturnCondition;
   returnedAt: string;
   receivedBy: LoanUserRef;
   comment: string | null;
@@ -57,6 +60,10 @@ export type LoanCreateRequest = {
   dueDate?: string | null;
   remarks?: string | null;
   lines: { itemId: number; qty: number }[];
+};
+
+export type LoanReturnRequest = {
+  returns: { loanLineId: number; qty: number; condition: ReturnCondition; comment?: string }[];
 };
 
 export type LoanListParams = {
