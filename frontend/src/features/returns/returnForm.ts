@@ -104,3 +104,14 @@ export function getReturnRequest(loanLines: LoanLine[], formLines: ReturnFormLin
     }),
   };
 }
+
+export const RETURN_RESULT_LABELS: Record<ReturnResult, string> = {
+  accept: "Do przyjęcia",
+  service: "Do serwisu",
+  loss: "Strata",
+};
+
+// Lines returned now as damaged or lost; each needs a defect description.
+export function getDefectLines(loanLines: LoanLine[], formLines: ReturnFormLines): LoanLine[] {
+  return getReturnedLines(loanLines, formLines).filter((loanLine) => getFormLine(formLines, loanLine.id).condition !== "ok");
+}
