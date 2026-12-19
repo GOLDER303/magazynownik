@@ -1,3 +1,4 @@
+import { getLocalIsoDate } from "../features/shared/dateFormat";
 import { toLoanLineResponse } from "./loanRules";
 import type { MockDb } from "./db";
 
@@ -65,8 +66,8 @@ export function getOperations(store: OperationStore, filters: OperationFilters) 
     .filter(
       (operation) =>
         (!filters.type || operation.type === filters.type) &&
-        (!filters.from || operation.at.slice(0, 10) >= filters.from) &&
-        (!filters.to || operation.at.slice(0, 10) <= filters.to) &&
+        (!filters.from || getLocalIsoDate(new Date(operation.at)) >= filters.from) &&
+        (!filters.to || getLocalIsoDate(new Date(operation.at)) <= filters.to) &&
         (filters.borrowerId === null || operation.borrower.id === filters.borrowerId) &&
         (filters.performedById === null || operation.performedBy.id === filters.performedById),
     )

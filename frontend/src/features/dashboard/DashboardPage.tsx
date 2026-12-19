@@ -47,7 +47,7 @@ export function DashboardPage() {
         <StatCard label="Aktywne wypożyczenia" value={activeLoansQuery.data?.length ?? "…"} />
         <StatCard label="Przeterminowane" value={overdueLoansQuery.data?.length ?? "…"} isHighlighted={overdueLoans.length > 0} />
         <StatCard label="Poniżej stanu min." value={lowStockQuery.data?.length ?? "…"} isHighlighted={lowStockRows.length > 0} />
-        <StatCard label="Wydane dziś" value={issuedTodayCount ?? "…"} />
+        <StatCard label="Wydane dziś (dokumenty)" value={issuedTodayCount ?? "…"} hint="Liczba wypożyczeń wystawionych dziś, nie sztuk sprzętu" />
       </div>
       <div className="grid grid-cols-2 gap-5">
         <ListCard title="Najbardziej przeterminowane" allPath="/loans/overdue">

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { apiFetch } from "../../api/client";
 import { setToken } from "../../api/token";
 import { db } from "../db";
+import { pinTodayToMidday, restoreClock } from "../../test/dates";
 import { createFakeJwt } from "../jwt";
 
 type OperationResponse = {
@@ -50,6 +51,20 @@ describe("mock operations", () => {
 
     expect(operations.length).toBeGreaterThan(0);
     expect(operations.every((operation) => operation.at.startsWith("2026-01-14"))).toBe(true);
+  });
+
+  it("filters by the local date of a UTC timestamp near midnight", async () => {
+    pinTodayToMidday();
+    try {
+      const justAfterLocalMidnight = new Date(2026, 11, 18, 0, 30).toISOString();
+      db.loans[0].issuedAt = justAfterLocalMidnight;
+
+      const operations = await apiFetch<OperationResponse[]>("/operations?type=issue&from=2026-12-18&to=2026-12-18");
+
+      expect(operations.map((operation) => operation.loanId)).toContain(db.loans[0].id);
+    } finally {
+      restoreClock();
+    }
   });
 
   it("filters by borrower and performer", async () => {

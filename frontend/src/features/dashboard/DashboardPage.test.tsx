@@ -19,10 +19,18 @@ describe("DashboardPage", () => {
     db.loans[1].issuedAt = `${getLocalIsoDate(new Date())}T08:00:00`;
     renderWithProviders(<AppRoutes />, { route: "/warehouse/dashboard", as: "warehouseman" });
 
-    await waitFor(() => expect(getStatValue("Wydane dziś")).toBe("1"));
+    await waitFor(() => expect(getStatValue("Wydane dziś (dokumenty)")).toBe("1"));
     expect(getStatValue("Aktywne wypożyczenia")).toBe("2");
     expect(getStatValue("Przeterminowane")).toBe("2");
     expect(getStatValue("Poniżej stanu min.")).toBe("2");
+  });
+
+  it("counts a loan issued just after local midnight as issued today", async () => {
+    db.loans[1].issuedAt = new Date(2026, 11, 18, 0, 30).toISOString();
+    renderWithProviders(<AppRoutes />, { route: "/warehouse/dashboard", as: "warehouseman" });
+
+    await waitFor(() => expect(getStatValue("Wydane dziś (dokumenty)")).toBe("1"));
+    expect(screen.getByText("Liczba wypożyczeń wystawionych dziś, nie sztuk sprzętu")).toBeInTheDocument();
   });
 
   it("lists top overdue loans and low stock models with links to their pages", async () => {
