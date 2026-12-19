@@ -77,6 +77,16 @@ describe("ActiveLoansPage", () => {
     expect(getShownNumbers(loansTable)).toEqual(["WYP/2026/0003"]);
   });
 
+  it("links each row to the return page with the loan preselected", async () => {
+    renderActiveLoansPage();
+    const loansTable = await findLoansTable();
+
+    expect(within(getRowByNumber(loansTable, "WYP/2026/0002")).getByRole("link", { name: "Przyjmij zwrot" })).toHaveAttribute(
+      "href",
+      "/loans/return?loanId=2",
+    );
+  });
+
   it("opens the loan detail on row click", async () => {
     const { user } = renderActiveLoansPage();
     const loansTable = await findLoansTable();

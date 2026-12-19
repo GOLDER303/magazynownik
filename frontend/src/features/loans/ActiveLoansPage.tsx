@@ -1,4 +1,4 @@
-import { Plus, Search } from "lucide-react";
+import { Plus, Search, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { describeError } from "../../api/errors";
@@ -65,6 +65,19 @@ export function ActiveLoansPage() {
       header: "Status",
       render: (loan) => <LoanStatusPill displayStatus={getLoanDisplayStatus(loan, todayIsoDate)} />,
       getSortValue: (loan) => LOAN_STATUS_LABELS[getLoanDisplayStatus(loan, todayIsoDate)],
+    },
+    {
+      key: "actions",
+      header: "",
+      render: (loan) => (
+        <Link
+          to={`/loans/return?loanId=${loan.id}`}
+          className="inline-flex items-center gap-2 rounded-lg border border-field-line bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-page"
+        >
+          <Undo2 aria-hidden="true" className="size-3.5" />
+          Przyjmij zwrot
+        </Link>
+      ),
     },
   ];
 
