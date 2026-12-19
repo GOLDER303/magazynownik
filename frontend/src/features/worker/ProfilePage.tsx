@@ -107,7 +107,6 @@ function PasswordForm() {
 // Read-only personal data and address plus the change password form.
 export function ProfilePage() {
   const profileQuery = useMyProfile();
-  const profile = profileQuery.data;
 
   return (
     <>
@@ -123,15 +122,15 @@ export function ProfilePage() {
           <section aria-label="Dane osobowe" className="rounded-xl border border-line bg-white p-5">
             <h2 className="mb-4 text-sm font-semibold text-ink">Dane osobowe</h2>
             <dl className="grid grid-cols-3 gap-4 text-sm">
-              <DataRow label="Imię" value={profile.firstName} />
-              <DataRow label="Drugie imię" value={profile.secondName ?? ""} />
-              <DataRow label="Nazwisko" value={profile.lastName} />
-              <DataRow label="Login" value={profile.login} />
-              <DataRow label="Telefon" value={profile.contactNumber ?? ""} />
-              <DataRow label="Rola" value={ROLE_LABELS[profile.role]} />
-              <DataRow label="Adres" value={getAddressText(profile.address)} />
-              <DataRow label="Kod pocztowy i miasto" value={`${profile.address.postalCode} ${profile.address.city.name}`} />
-              <DataRow label="Kraj" value={profile.address.city.country.name} />
+              <DataRow label="Imię" value={profileQuery.data.firstName} />
+              <DataRow label="Drugie imię" value={profileQuery.data.secondName ?? ""} />
+              <DataRow label="Nazwisko" value={profileQuery.data.lastName} />
+              <DataRow label="Login" value={profileQuery.data.login} />
+              <DataRow label="Telefon" value={profileQuery.data.contactNumber ?? ""} />
+              <DataRow label="Rola" value={ROLE_LABELS[profileQuery.data.role]} />
+              <DataRow label="Adres" value={getAddressText(profileQuery.data.address)} />
+              <DataRow label="Kod pocztowy i miasto" value={`${profileQuery.data.address.postalCode} ${profileQuery.data.address.city.name}`} />
+              <DataRow label="Kraj" value={profileQuery.data.address.city.country.name} />
             </dl>
           </section>
           <PasswordForm />
