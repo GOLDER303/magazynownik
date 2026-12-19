@@ -17,6 +17,7 @@ import { LoanDetailPage } from "../features/loans/LoanDetailPage";
 import { NewLoanPage } from "../features/loans/NewLoanPage";
 import { OverdueLoansPage } from "../features/returns/OverdueLoansPage";
 import { ReturnPage } from "../features/returns/ReturnPage";
+import { OperationsPage } from "../features/history/OperationsPage";
 import { UsersPage } from "../features/users/UsersPage";
 import { PlaceholderPage } from "../layout/PlaceholderPage";
 
@@ -35,6 +36,7 @@ const PAGE_ELEMENTS: Record<string, ReactElement> = {
   "/loans/:loanId": <LoanDetailPage />,
   "/loans/return": <ReturnPage />,
   "/loans/overdue": <OverdueLoansPage />,
+  "/history/operations": <OperationsPage />,
 };
 
 // Routes reachable without a nav entry, keyed by role.

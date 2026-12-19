@@ -42,3 +42,16 @@ export function useActiveWorkers() {
     queryFn: () => apiFetch<UserResponse[]>("/users?role=worker&active=true"),
   });
 }
+
+// Workers of any account state, for history pickers.
+export function useWorkers() {
+  return useQuery({ queryKey: ["users", "list", { role: "worker" }], queryFn: () => apiFetch<UserResponse[]>("/users?role=worker") });
+}
+
+// Warehousemen who issue and receive items.
+export function useWarehousemen() {
+  return useQuery({
+    queryKey: ["users", "list", { role: "warehouseman" }],
+    queryFn: () => apiFetch<UserResponse[]>("/users?role=warehouseman"),
+  });
+}

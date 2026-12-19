@@ -63,11 +63,11 @@ function hasLoanHistory(userId: number): boolean {
   return db.loans.some((loan) => loan.borrowerId === userId || loan.issuedById === userId);
 }
 
-// Returns the caller when they may read users, otherwise an error response.
+// Returns the caller when they may read users; a warehouseman reads workers and warehousemen, otherwise an error response.
 function authorizeRead(request: Request, requestedRole: string | null): MockUser | Response {
   const requestUser = getRequestUser(request);
   if (!requestUser) return createErrorResponse(401, "Unauthorized");
-  const isAllowed = requestUser.role === "admin" || (requestUser.role === "warehouseman" && requestedRole === "worker");
+  const isAllowed = requestUser.role === "admin" || (requestUser.role === "warehouseman" && (requestedRole === "worker" || requestedRole === "warehouseman"));
   return isAllowed ? requestUser : createErrorResponse(403, "Forbidden");
 }
 
