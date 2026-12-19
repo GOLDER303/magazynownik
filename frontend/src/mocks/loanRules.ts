@@ -1,4 +1,4 @@
-import { getLocalIsoDate } from "../features/shared/dateFormat";
+import { getDaysBetween, getLocalIsoDate } from "../features/shared/dateFormat";
 import type { MockDb, MockLoan, MockLoanLine, MockUser } from "./db";
 
 type LoanStore = Pick<MockDb, "users" | "loans" | "loanLines" | "loanReturns" | "items" | "itemModels" | "units">;
@@ -59,14 +59,6 @@ export function isLoanOverdue(loan: MockLoan, now: Date): boolean {
   return OUTSTANDING_LOAN_STATUSES.has(loan.status) && loan.dueDate !== null && loan.dueDate < getLocalIsoDate(now);
 }
 
-// Whole calendar days from the due date to today.
-function getDaysOverdue(dueDate: string, now: Date): number {
-  const [yearText, monthText, dayText] = dueDate.split("-");
-  const dueDayUtc = Date.UTC(Number(yearText), Number(monthText) - 1, Number(dayText));
-  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((todayUtc - dueDayUtc) / 86_400_000);
-}
-
 // Mirrors v_overdue_loans: unsettled loans past their due date with open non-consumable lines counted.
 export function getOverdueLoans(store: LoanStore, now: Date) {
   return store.loans
@@ -81,7 +73,7 @@ export function getOverdueLoans(store: LoanStore, now: Date) {
         status: loan.status,
         issuedAt: loan.issuedAt,
         dueDate: loan.dueDate as string,
-        daysOverdue: getDaysOverdue(loan.dueDate as string, now),
+        daysOverdue: getDaysBetween(loan.dueDate as string, getLocalIsoDate(now)),
         borrowerId: borrower.id,
         borrowerFirstName: borrower.firstName,
         borrowerLastName: borrower.lastName,
