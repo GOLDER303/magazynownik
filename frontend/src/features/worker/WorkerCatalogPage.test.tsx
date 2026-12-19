@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { AppRoutes } from "../../app/router";
 import { db } from "../../mocks/db";
 import { applyDemoSeed } from "../../mocks/demoSeed";
-import { pinTodayToMidday, restoreClock } from "../../test/dates";
+import { getShiftedIsoDate, pinTodayToMidday, restoreClock } from "../../test/dates";
+import { formatDate } from "../shared/dateFormat";
 import { renderWithProviders } from "../../test/render";
 
 beforeEach(() => {
@@ -67,7 +68,7 @@ describe("WorkerCatalogPage", () => {
   });
 
   it("warns about an overdue loan", async () => {
-    db.loans[3].dueDate = "2026-12-31";
+    db.loans[3].dueDate = getShiftedIsoDate(30);
     renderCatalog();
 
     expect(await screen.findByRole("alert", { name: "Przeterminowane wypożyczenia" })).toHaveTextContent(
@@ -78,12 +79,12 @@ describe("WorkerCatalogPage", () => {
   it("lists several overdue loans in one banner", async () => {
     renderCatalog();
 
-    expect(await screen.findByRole("alert", { name: "Przeterminowane wypożyczenia" })).toHaveTextContent("Masz 2 przeterminowane wypożyczenia: WYP/2026/0004 (termin 14.12.2026), WYP/2026/0001 (termin 12.01.2026)");
+    expect(await screen.findByRole("alert", { name: "Przeterminowane wypożyczenia" })).toHaveTextContent(`Masz 2 przeterminowane wypożyczenia: WYP/2026/0004 (termin ${formatDate(getShiftedIsoDate(-4))}), WYP/2026/0001 (termin 12.01.2026)`);
   });
 
   it("shows no warning when nothing is overdue", async () => {
-    db.loans[0].dueDate = "2026-12-31";
-    db.loans[3].dueDate = "2026-12-31";
+    db.loans[0].dueDate = getShiftedIsoDate(30);
+    db.loans[3].dueDate = getShiftedIsoDate(30);
     renderCatalog();
     await screen.findByText("Wiertarka udarowa Bosch GSB 18V");
 
