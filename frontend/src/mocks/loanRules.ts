@@ -58,6 +58,39 @@ export function isLoanOverdue(loan: MockLoan, now: Date): boolean {
   return OUTSTANDING_LOAN_STATUSES.has(loan.status) && loan.dueDate !== null && loan.dueDate < getLocalIsoDate(now);
 }
 
+// Whole calendar days from the due date to today.
+function getDaysOverdue(dueDate: string, now: Date): number {
+  const [yearText, monthText, dayText] = dueDate.split("-");
+  const dueDayUtc = Date.UTC(Number(yearText), Number(monthText) - 1, Number(dayText));
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((todayUtc - dueDayUtc) / 86_400_000);
+}
+
+// Mirrors v_overdue_loans: unsettled loans past their due date with open non-consumable lines counted.
+export function getOverdueLoans(store: LoanStore, now: Date) {
+  return store.loans
+    .filter((loan) => isLoanOverdue(loan, now))
+    .sort((leftLoan, rightLoan) => (leftLoan.dueDate ?? "").localeCompare(rightLoan.dueDate ?? "") || leftLoan.id - rightLoan.id)
+    .map((loan) => {
+      const borrower = toBorrowerRef(store, loan.borrowerId);
+      const issuer = toUserRef(store, loan.issuedById);
+      const loanLines = store.loanLines.filter((loanLine) => loanLine.loanId === loan.id).map((loanLine) => toLoanLineResponse(store, loanLine));
+      return {
+        loanId: loan.id,
+        status: loan.status,
+        issuedAt: loan.issuedAt,
+        dueDate: loan.dueDate as string,
+        daysOverdue: getDaysOverdue(loan.dueDate as string, now),
+        borrowerId: borrower.id,
+        borrowerFirstName: borrower.firstName,
+        borrowerLastName: borrower.lastName,
+        borrowerContact: borrower.contactNumber,
+        issuedByName: `${issuer.firstName} ${issuer.lastName}`,
+        openLines: loanLines.filter((loanLine) => loanLine.qtyOutstanding > 0).length,
+      };
+    });
+}
+
 // Loan list entry with people, line counts and the overdue flag.
 export function toLoanSummary(store: LoanStore, loan: MockLoan, now: Date) {
   const loanLines = store.loanLines.filter((loanLine) => loanLine.loanId === loan.id).map((loanLine) => toLoanLineResponse(store, loanLine));

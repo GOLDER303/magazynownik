@@ -2,7 +2,7 @@ import { http, HttpResponse, type RequestHandler } from "msw";
 import { getLocalIsoDate } from "../../features/shared/dateFormat";
 import { formatQuantity } from "../../features/shared/numberFormat";
 import { db, getNextId, type MockLoan, type MockLoanLine, type MockLoanReturn } from "../db";
-import { getStatusAfterReturn, toLoanDetail, toLoanLineResponse, toLoanSummary } from "../loanRules";
+import { getOverdueLoans, getStatusAfterReturn, toLoanDetail, toLoanLineResponse, toLoanSummary } from "../loanRules";
 import { getAvailableQty } from "../stockRules";
 import { authorizeRoles } from "./auth";
 import { createBadRequest, readOptionalString, type RequestFields } from "./crud";
@@ -157,6 +157,11 @@ export const loanHandlers: RequestHandler[] = [
       .sort((leftLoan, rightLoan) => rightLoan.id - leftLoan.id);
     const now = new Date();
     return HttpResponse.json(matchingLoans.map((loan) => toLoanSummary(db, loan, now)));
+  }),
+  http.get(getApiUrl("/loans/overdue"), ({ request }) => {
+    const requestUser = authorizeRoles(request, ["warehouseman"]);
+    if (requestUser instanceof Response) return requestUser;
+    return HttpResponse.json(getOverdueLoans(db, new Date()));
   }),
   http.get(loanUrl, ({ request, params }) => {
     const requestUser = authorizeRoles(request, ["warehouseman"]);
